@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaSearch, FaEdit, FaTrash, FaUserPlus, FaSave } from 'react-icons/fa';
 import { callAdminUsers } from '../../services/adminUsersService';
+import { supabase } from '../../lib/supabase';
 import { AGENCY_MODULES } from '../../lib/roles';
 
 const AGENCY_GROUPS = Array.from(new Set(AGENCY_MODULES.map((m) => m.group)));
@@ -14,6 +15,8 @@ interface User {
   is_active: boolean;
   /** Ajans rolünde görülebilen admin rotaları */
   allowed_admin_paths?: string[];
+  /** Ajans rolünde düzenlenebilen şubeler; boş = tüm şubeler */
+  allowed_hospital_ids?: number[];
   created_at: string;
   last_login: string;
   avatar_url?: string;
@@ -34,11 +37,21 @@ const AdminUsers = () => {
     role: 'user' as User['role'],
     is_active: true,
     password: '',
-    allowed_admin_paths: [] as string[]
+    allowed_admin_paths: [] as string[],
+    // Şube yetkisi: all_hospitals açıkken liste yok sayılır
+    all_hospitals: true,
+    allowed_hospital_ids: [] as number[]
   });
+  const [hospitals, setHospitals] = useState<{ id: number; name: string }[]>([]);
 
   useEffect(() => {
     fetchUsers();
+    // Ajans şube yetkisi kutuları için
+    supabase
+      .from('hospitals')
+      .select('id, name')
+      .order('name')
+      .then(({ data }) => setHospitals((data || []) as { id: number; name: string }[]));
   }, []);
 
   const fetchUsers = async () => {
@@ -65,8 +78,16 @@ const AdminUsers = () => {
       alert(t('admin.users.agencyNoModules', 'Ajans kullanıcısı için en az bir menü seçin.'));
       return;
     }
+    if (isAgency && !formData.all_hospitals && formData.allowed_hospital_ids.length === 0) {
+      alert(t('admin.users.agencyNoHospitals', 'En az bir şube seçin ya da "Tüm şubeler"i işaretleyin.'));
+      return;
+    }
+    // Boş şube listesi "tüm şubeler" demektir
+    const hospitalIds = formData.all_hospitals ? [] : formData.allowed_hospital_ids;
     // Yalnızca ajansta gönderilir; diğer rollerde kayıtlı liste değişmez
-    const agencyFields = isAgency ? { allowed_admin_paths: formData.allowed_admin_paths } : {};
+    const agencyFields = isAgency
+      ? { allowed_admin_paths: formData.allowed_admin_paths, allowed_hospital_ids: hospitalIds }
+      : {};
 
     try {
       setSaving(true);
@@ -84,10 +105,16 @@ const AdminUsers = () => {
           ...(formData.password ? { password: formData.password } : {})
         });
 
-        const { password: _password, allowed_admin_paths: paths, ...rest } = formData;
+        const {
+          password: _password,
+          allowed_admin_paths: _paths,
+          allowed_hospital_ids: _hospitalIds,
+          all_hospitals: _allHospitals,
+          ...rest
+        } = formData;
         setUsers(users.map(user =>
           user.id === editingUser.id
-            ? { ...user, ...rest, ...(isAgency ? { allowed_admin_paths: paths } : {}) }
+            ? { ...user, ...rest, ...agencyFields }
             : user
         ));
       } else {
@@ -112,7 +139,9 @@ const AdminUsers = () => {
         role: 'user',
         is_active: true,
         password: '',
-        allowed_admin_paths: []
+        allowed_admin_paths: [],
+        all_hospitals: true,
+        allowed_hospital_ids: []
       });
 
       alert(editingUser ? t('admin.userUpdated', 'Kullanıcı güncellendi!') : t('admin.userCreated', 'Kullanıcı oluşturuldu!'));
@@ -146,7 +175,9 @@ const AdminUsers = () => {
       role: user.role,
       is_active: user.is_active,
       password: '',
-      allowed_admin_paths: user.allowed_admin_paths ?? []
+      allowed_admin_paths: user.allowed_admin_paths ?? [],
+      all_hospitals: (user.allowed_hospital_ids ?? []).length === 0,
+      allowed_hospital_ids: user.allowed_hospital_ids ?? []
     });
     setShowForm(true);
   };
@@ -216,7 +247,9 @@ const AdminUsers = () => {
               role: 'user',
               is_active: true,
               password: '',
-              allowed_admin_paths: []
+              allowed_admin_paths: [],
+              all_hospitals: true,
+              allowed_hospital_ids: []
             });
           }}
           className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors flex items-center"
@@ -302,6 +335,10 @@ const AdminUsers = () => {
                     {user.role === 'agency' && (
                       <div className="mt-1 text-xs text-gray-500">
                         {(user.allowed_admin_paths ?? []).length} {t('admin.users.agencyModuleCount', 'menü')}
+                        {' · '}
+                        {(user.allowed_hospital_ids ?? []).length === 0
+                          ? t('admin.users.agencyAllHospitals', 'tüm şubeler')
+                          : `${(user.allowed_hospital_ids ?? []).length} ${t('admin.users.agencyHospitalCount', 'şube')}`}
                       </div>
                     )}
                   </td>
@@ -479,6 +516,51 @@ const AdminUsers = () => {
                       </div>
                     </div>
                   ))}
+                </fieldset>
+              )}
+
+              {formData.role === 'agency' && (
+                <fieldset className="border border-gray-200 rounded-lg p-4">
+                  <legend className="px-1 text-sm font-medium text-gray-700">
+                    {t('admin.users.agencyHospitals', 'Düzenleyebileceği şubeler')}
+                  </legend>
+                  <p className="text-xs text-gray-500 mb-3">
+                    {t(
+                      'admin.users.agencyHospitalsHint',
+                      'Hastaneler, Doktorlar, Yönetim Ekibi, Gebe Okulu, Sosyal Sorumluluk, Hasta Yorumları ve bölümlerin randevu kodlarında geçerlidir. Haberler, Bölümler, Sağlık Rehberi gibi şube ayrımı olmayan menüler bundan etkilenmez.'
+                    )}
+                  </p>
+                  <label className="flex items-center text-sm font-medium text-gray-700 mb-2">
+                    <input
+                      type="checkbox"
+                      className="mr-2"
+                      checked={formData.all_hospitals}
+                      onChange={(e) => setFormData({ ...formData, all_hospitals: e.target.checked })}
+                    />
+                    {t('admin.users.allHospitals', 'Tüm şubeler')}
+                  </label>
+                  {!formData.all_hospitals && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pl-5">
+                      {hospitals.map((h) => (
+                        <label key={h.id} className="flex items-center text-sm text-gray-700">
+                          <input
+                            type="checkbox"
+                            className="mr-2"
+                            checked={formData.allowed_hospital_ids.includes(h.id)}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                allowed_hospital_ids: e.target.checked
+                                  ? [...formData.allowed_hospital_ids, h.id]
+                                  : formData.allowed_hospital_ids.filter((x) => x !== h.id)
+                              })
+                            }
+                          />
+                          {h.name}
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </fieldset>
               )}
 

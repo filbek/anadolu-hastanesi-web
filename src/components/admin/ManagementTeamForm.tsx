@@ -4,6 +4,7 @@ import { FaSave, FaArrowLeft, FaImage, FaUserMd, FaSearch, FaTimes } from 'react
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import type { ManagementTeamMember, Doctor, Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface ManagementTeamFormProps {
   member?: ManagementTeamMember;
@@ -28,6 +29,8 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
   useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  // Şube kısıtlı ajans yalnızca kendi şubesine kayıt açar / düzenler
+  const { restricted, allows: allowsHospital, scopeHospitals } = useHospitalScope();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const doctorDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +74,7 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
         .select('*')
         .order('display_order', { ascending: true });
       if (error) throw error;
-      setHospitals((data || []) as Hospital[]);
+      setHospitals(scopeHospitals((data || []) as Hospital[]));
     } catch (error) {
       console.error('Error fetching hospitals:', error);
     }
@@ -104,6 +107,11 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
         .eq('id', memberId)
         .single();
       if (error) throw error;
+      if (data && !allowsHospital(data.hospital_id)) {
+        alert('Bu kayıt yetkili olduğunuz şubelerde değil.');
+        navigate('/admin/management-team');
+        return;
+      }
       if (data) setFormData(data);
     } catch (error) {
       console.error('Error fetching member:', error);
@@ -336,7 +344,7 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
                   required={formData.role === 'quality_management_manager'}
                 >
                   <option value="">
-                    {formData.role === 'quality_management_manager'
+                    {formData.role === 'quality_management_manager' || restricted
                       ? 'Şube seçin'
                       : 'Grup Yönetimi (hastaneye bağlı değil)'}
                   </option>

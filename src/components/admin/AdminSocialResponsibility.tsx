@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaSave, FaEye, FaEyeSlash, FaImage, FaCalendarAlt, FaTimes, FaChevronLeft, FaChevronRight, FaImages, FaFilePdf } from 'react-icons/fa';
 import { supabase } from '../../lib/supabase';
 import type { Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 type CsrActivity = {
   id: number;
@@ -35,6 +36,8 @@ const emptyForm = {
 
 const AdminSocialResponsibility = () => {
   const { t } = useTranslation();
+  // Şube kısıtlı ajans yalnızca kendi şubesinin etkinliklerini görür
+  const { restricted, scopeHospitals, scopeRows } = useHospitalScope();
   const [activities, setActivities] = useState<CsrActivity[]>([]);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [hospitalFilter, setHospitalFilter] = useState<string>('');
@@ -60,7 +63,7 @@ const AdminSocialResponsibility = () => {
         .select('*')
         .order('display_order', { ascending: true });
       if (error) throw error;
-      setHospitals(data || []);
+      setHospitals(scopeHospitals(data || []));
     } catch (error) {
       console.error('Error fetching hospitals:', error);
     }
@@ -75,7 +78,7 @@ const AdminSocialResponsibility = () => {
         .order('display_order', { ascending: true })
         .order('created_at', { ascending: true });
       if (error) throw error;
-      setActivities(data || []);
+      setActivities(scopeRows((data || []) as CsrActivity[]));
     } catch (error) {
       console.error('Error fetching social responsibility activities:', error);
     } finally {
@@ -460,7 +463,11 @@ const AdminSocialResponsibility = () => {
                   onChange={(e) => setFormData({ ...formData, hospital_id: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 >
-                  <option value="">{t('admin.csr.allBranchesOption', 'Tüm Şubeler (genel etkinlik)')}</option>
+                  <option value="">
+                    {restricted
+                      ? t('admin.csr.selectBranch', 'Şube seçin')
+                      : t('admin.csr.allBranchesOption', 'Tüm Şubeler (genel etkinlik)')}
+                  </option>
                   {hospitals.map((h) => (
                     <option key={h.id} value={h.id}>{h.name}</option>
                   ))}

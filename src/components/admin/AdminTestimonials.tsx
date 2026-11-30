@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaSave, FaStar } from 'react-icons/fa';
 import { supabase } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface Testimonial {
   id: number;
@@ -23,6 +24,7 @@ interface Hospital {
 
 const AdminTestimonials = () => {
   const { t } = useTranslation();
+  const { scopeHospitals } = useHospitalScope();
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,7 @@ const AdminTestimonials = () => {
   const fetchHospitals = async () => {
     try {
       const { data } = await supabase.from('hospitals').select('id, name').order('name');
-      setHospitals(data || []);
+      setHospitals(scopeHospitals(data || []));
     } catch (error) {
       console.error('Error fetching hospitals:', error);
     }

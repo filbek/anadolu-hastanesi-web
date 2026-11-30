@@ -4,10 +4,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaPhone, FaEnvelope, FaClock, FaHome } from 'react-icons/fa';
 import { getHospitals, deleteHospital as deleteHospitalService } from '../../services/hospitalService';
 import type { Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 const AdminHospitals = () => {
   const { t } = useTranslation();
   const location = useLocation();
+  // Şube kısıtlı ajans yalnızca kendi şubesini görür; ekleyemez / silemez
+  const { restricted, scopeHospitals } = useHospitalScope();
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -20,7 +23,7 @@ const AdminHospitals = () => {
     try {
       setLoading(true);
       const data = await getHospitals();
-      setHospitals(data);
+      setHospitals(scopeHospitals(data));
     } catch (error) {
       console.error('Error fetching hospitals:', error);
     } finally {
@@ -60,13 +63,15 @@ const AdminHospitals = () => {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-semibold text-primary">{t('admin.hospitals.title', 'Hastane Yönetimi')}</h1>
-        <Link
-          to="/admin/hospitals/new"
-          className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors flex items-center"
-        >
-          <FaPlus className="mr-2" />
-          {t('admin.hospitals.new', 'Yeni Hastane')}
-        </Link>
+        {!restricted && (
+          <Link
+            to="/admin/hospitals/new"
+            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors flex items-center"
+          >
+            <FaPlus className="mr-2" />
+            {t('admin.hospitals.new', 'Yeni Hastane')}
+          </Link>
+        )}
       </div>
 
       {/* Search */}
@@ -98,12 +103,14 @@ const AdminHospitals = () => {
                 >
                   <FaEdit />
                 </Link>
-                <button
-                  onClick={() => deleteHospital(hospital.id)}
-                  className="text-red-600 hover:text-red-800 transition-colors"
-                >
-                  <FaTrash />
-                </button>
+                {!restricted && (
+                  <button
+                    onClick={() => deleteHospital(hospital.id)}
+                    className="text-red-600 hover:text-red-800 transition-colors"
+                  >
+                    <FaTrash />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -160,13 +167,15 @@ const AdminHospitals = () => {
               ? t('admin.searchNoResults', 'Arama kriterlerinize uygun hastane bulunamadı.')
               : t('admin.hospitals.empty', 'Henüz hiç hastane eklenmemiş.')}
           </p>
-          <Link
-            to="/admin/hospitals/new"
-            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors inline-flex items-center"
-          >
-            <FaPlus className="mr-2" />
-            {t('admin.hospitals.addFirst', 'İlk Hastaneyi Ekle')}
-          </Link>
+          {!restricted && (
+            <Link
+              to="/admin/hospitals/new"
+              className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors inline-flex items-center"
+            >
+              <FaPlus className="mr-2" />
+              {t('admin.hospitals.addFirst', 'İlk Hastaneyi Ekle')}
+            </Link>
+          )}
         </div>
       )}
     </div>

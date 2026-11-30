@@ -114,6 +114,17 @@ export const agencyPathsFor = (profile?: UserProfile | null): string[] => {
 };
 
 /**
+ * Ajansın düzenleyebildiği şubeler (profiles.allowed_hospital_ids).
+ * null = şube kısıtı yok: ajans değil ya da ajansa "tüm şubeler"
+ * verilmiş. Veritabanı karşılığı: agency_hospital_scope_migration.sql.
+ */
+export const agencyHospitalIdsFor = (profile?: UserProfile | null): number[] | null => {
+  if (!isAgencyRole(profile)) return null;
+  const ids = (profile?.allowed_hospital_ids ?? []).map(Number).filter(Number.isFinite);
+  return ids.length ? ids : null;
+};
+
+/**
  * Kısıtlı rollerin izinli rotaları; tüm panele erişen roller
  * için null. Menü filtresi ve yönlendirme bunu kullanır.
  * Ajansa henüz modül atanmamışsa boş dizi döner.

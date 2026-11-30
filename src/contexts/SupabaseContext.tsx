@@ -177,6 +177,7 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
       const safeUpdates: Partial<UserProfile> = { ...profile };
       delete safeUpdates.role;
       delete safeUpdates.allowed_admin_paths;
+      delete safeUpdates.allowed_hospital_ids;
       delete safeUpdates.id;
       delete safeUpdates.email;
 

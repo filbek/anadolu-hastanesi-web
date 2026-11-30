@@ -7,6 +7,7 @@ import { uploadDepartmentImage } from '../../services/departmentService';
 import { getHbysIdsForDepartment, saveHbysIdsForDepartment } from '../../services/hbysService';
 import TranslationsPanel from './TranslationsPanel';
 import type { Translations } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface Department {
   id?: number;
@@ -34,6 +35,7 @@ const DepartmentForm = ({ department, onSave, onCancel }: DepartmentFormProps = 
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { allows: allowsHospital, scopeHospitals } = useHospitalScope();
 
   const [formData, setFormData] = useState<Department>({
     name: '',
@@ -95,7 +97,8 @@ const DepartmentForm = ({ department, onSave, onCancel }: DepartmentFormProps = 
         .select('id, name')
         .order('display_order', { ascending: true })
         .order('name', { ascending: true });
-      if (data) setHospitals(data as Array<{ id: number; name: string }>);
+      // Şube kısıtlı ajans yalnızca kendi şubesinin randevu kodunu görür
+      if (data) setHospitals(scopeHospitals(data as Array<{ id: number; name: string }>));
     };
     fetchHospitals();
   }, []);
@@ -304,7 +307,12 @@ const DepartmentForm = ({ department, onSave, onCancel }: DepartmentFormProps = 
         }
 
         // Şube bazlı randevu (HBYS) bölüm kodları ayrı tabloda tutulur
-        const { error: hbysError } = await saveHbysIdsForDepartment(departmentId, hbysIds);
+        // Yalnızca ekranda gösterilen şubelerin kodu yazılır; aksi halde
+        // kısıtlı ajansın kaydı başka şubenin satırına takılıp reddedilir
+        const visibleHbysIds = Object.fromEntries(
+          Object.entries(hbysIds).filter(([hid]) => allowsHospital(hid))
+        ) as Record<number, string>;
+        const { error: hbysError } = await saveHbysIdsForDepartment(departmentId, visibleHbysIds);
         if (hbysError) throw hbysError;
 
         navigate('/admin/departments');

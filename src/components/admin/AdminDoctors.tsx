@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaUser, FaEye, FaEyeSlash, FaSort, FaGripVertical, FaSave, FaTimes } from 'react-icons/fa';
 import { supabase } from '../../lib/supabase';
 import type { Doctor, Department, Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface DoctorWithRelations extends Doctor {
   department?: Department;
@@ -12,6 +13,7 @@ interface DoctorWithRelations extends Doctor {
 
 const AdminDoctors = () => {
   const { t } = useTranslation();
+  const { scopeRows, scopeHospitals } = useHospitalScope();
   const [doctors, setDoctors] = useState<DoctorWithRelations[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
@@ -83,9 +85,10 @@ const AdminDoctors = () => {
 
       if (hospitalError) throw hospitalError;
 
-      setDoctors(doctorsData || []);
+      // Şube kısıtlı ajans yalnızca kendi şubesinin doktorlarını görür
+      setDoctors(scopeRows(doctorsData || []));
       setDepartments(departmentsData || []);
-      setHospitals(hospitalsData || []);
+      setHospitals(scopeHospitals(hospitalsData || []));
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {

@@ -62,6 +62,16 @@ const cleanAgencyPaths = (value: unknown): string[] | undefined => {
   return AGENCY_PATHS.filter((p) => value.includes(p));
 };
 
+/**
+ * Ajansın düzenleyebildiği şubeler. Boş liste = tüm şubeler
+ * (bkz. agency_hospital_scope_migration.sql). Gönderilmediyse undefined.
+ */
+const cleanHospitalIds = (value: unknown): number[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const ids = value.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
+  return [...new Set(ids)];
+};
+
 // Kullanıcı yönetimi yapabilecek roller
 const MANAGER_ROLES = ['admin', 'super_admin'];
 
@@ -76,6 +86,7 @@ interface Payload {
   role?: string;
   is_active?: boolean;
   allowed_admin_paths?: string[];
+  allowed_hospital_ids?: number[];
 }
 
 const json = (body: unknown, status = 200) =>
@@ -151,6 +162,7 @@ Deno.serve(async (req: Request) => {
       }
       // Süpervizör yalnızca çağrı merkezi hesabı açar; rol değiştiremez
       delete payload.allowed_admin_paths;
+      delete payload.allowed_hospital_ids;
       if (action === 'create') payload.role = 'call_center';
       if (action === 'update') {
         delete payload.role;
@@ -187,10 +199,10 @@ Deno.serve(async (req: Request) => {
       const idFilter = ids.length ? ids : ['00000000-0000-0000-0000-000000000000'];
       let { data: profiles, error: profilesError } = await admin
         .from('profiles')
-        .select('id, full_name, role, avatar_url, allowed_admin_paths')
+        .select('id, full_name, role, avatar_url, allowed_admin_paths, allowed_hospital_ids')
         .in('id', idFilter);
 
-      // agency_role_migration.sql henüz çalıştırılmadıysa sütun yoktur;
+      // agency_*_migration.sql dosyaları henüz çalıştırılmadıysa sütun yoktur;
       // liste rolsüz görünmesin diye sütunsuz tekrar dene
       if (profilesError) {
         console.error('admin-users profil listesi hatası:', profilesError);
@@ -217,6 +229,7 @@ Deno.serve(async (req: Request) => {
           last_login: u.last_sign_in_at ?? '',
           avatar_url: p.avatar_url || u.user_metadata?.avatar_url || undefined,
           allowed_admin_paths: p.allowed_admin_paths ?? [],
+          allowed_hospital_ids: p.allowed_hospital_ids ?? [],
         };
       });
 
@@ -239,6 +252,7 @@ Deno.serve(async (req: Request) => {
       if (agencyPaths && agencyPaths.length === 0) {
         return json({ error: 'Ajans kullanıcısı için en az bir modül seçin' }, 400);
       }
+      const agencyHospitals = role === 'agency' ? cleanHospitalIds(payload.allowed_hospital_ids) : undefined;
 
       const { data, error } = await admin.auth.admin.createUser({
         email,
@@ -261,6 +275,7 @@ Deno.serve(async (req: Request) => {
           // Yalnızca ajansta yazılır; migration çalışmamış ortamda diğer
           // rollerin oluşturulması olmayan sütuna takılmasın
           ...(agencyPaths ? { allowed_admin_paths: agencyPaths } : {}),
+          ...(agencyHospitals ? { allowed_hospital_ids: agencyHospitals } : {}),
         },
         { onConflict: 'id' },
       );
@@ -277,6 +292,7 @@ Deno.serve(async (req: Request) => {
           role,
           is_active: isActive,
           allowed_admin_paths: agencyPaths ?? [],
+          allowed_hospital_ids: agencyHospitals ?? [],
           created_at: data.user!.created_at,
           last_login: '',
         },
@@ -309,6 +325,7 @@ Deno.serve(async (req: Request) => {
       if (role === 'agency' && agencyPaths && agencyPaths.length === 0) {
         return json({ error: 'Ajans kullanıcısı için en az bir modül seçin' }, 400);
       }
+      const agencyHospitals = cleanHospitalIds(payload.allowed_hospital_ids);
 
       // Yalnızca gönderilen alanlar; eksik rol 'user' diye yazılmasın
       const metadata: Record<string, unknown> = {};
@@ -349,6 +366,7 @@ Deno.serve(async (req: Request) => {
       if (full_name !== undefined) profileUpdate.full_name = full_name;
       if (role) profileUpdate.role = role;
       if (agencyPaths) profileUpdate.allowed_admin_paths = agencyPaths;
+      if (agencyHospitals) profileUpdate.allowed_hospital_ids = agencyHospitals;
 
       if (Object.keys(profileUpdate).length) {
         const { error: pErr } = await admin

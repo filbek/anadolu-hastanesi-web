@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaSave, FaArrowLeft, FaImage, FaGraduationCap, FaStar, FaFileMedical, FaFilePdf, FaTrash, FaExternalLinkAlt } from 'react-icons/fa';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface Doctor {
   id?: number;
@@ -45,7 +46,10 @@ const DoctorForm = ({ doctor, departments: propDepartments = [], hospitals: prop
   const navigate = useNavigate();
   
   const [departments, setDepartments] = useState(propDepartments);
-  const [hospitals, setHospitals] = useState(propHospitals);
+  const [allHospitals, setHospitals] = useState(propHospitals);
+  // Şube kısıtlı ajans yalnızca kendi şubelerini seçebilir
+  const { allows: allowsHospital, scopeHospitals } = useHospitalScope();
+  const hospitals = scopeHospitals(allHospitals);
   
   const [formData, setFormData] = useState<Doctor>({
     name: '',
@@ -201,6 +205,12 @@ const DoctorForm = ({ doctor, departments: propDepartments = [], hospitals: prop
       setLoading(true);
       const { data, error } = await supabase.from('doctors').select('*').eq('id', doctorId).single();
       if (error) throw error;
+      // Şube kısıtlı ajans adresi elle yazıp başka şubenin doktorunu açmasın
+      if (data && !allowsHospital(data.hospital_id)) {
+        alert('Bu doktor yetkili olduğunuz şubelerde değil.');
+        navigate('/admin/doctors');
+        return;
+      }
       if (data) {
         // DB kolonlarını form modeline eşle (bkz. handleSubmit'teki ters eşleme)
         setFormData({

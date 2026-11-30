@@ -201,6 +201,8 @@ export type UserProfile = {
   role?: string; // Admin rolü için eklendi
   /** Ajans rolünde görülebilen admin rotaları (Kullanıcılar sayfasından atanır) */
   allowed_admin_paths?: string[] | null;
+  /** Ajans rolünde düzenlenebilen şubeler; boş = tüm şubeler */
+  allowed_hospital_ids?: number[] | null;
   created_at?: string;
 };
 

@@ -5,9 +5,11 @@ import { getAllSeminars, createSeminar, updateSeminar, deleteSeminar, uploadSemi
 import { defaultSeminars } from '../../data/gebeOkuluSeminars';
 import { supabase } from '../../lib/supabase';
 import type { Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 const AdminGebeOkulu = () => {
   const { t } = useTranslation();
+  const { restricted, scopeRows, scopeHospitals } = useHospitalScope();
   const [items, setItems] = useState<GebeOkuluSeminar[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -42,7 +44,8 @@ const AdminGebeOkulu = () => {
     setDbError(null);
     try {
       const data = await getAllSeminars();
-      setItems(data);
+      // Şube kısıtlı ajans yalnızca kendi şubesinin seminerlerini görür
+      setItems(scopeRows(data));
     } catch (err: any) {
       console.error('Error in AdminGebeOkulu:', err);
       // Table doesn't exist error detection (could not find table, 42P01 etc)
@@ -65,7 +68,7 @@ const AdminGebeOkulu = () => {
       console.error('Error fetching hospitals:', error);
       return;
     }
-    setHospitals(data || []);
+    setHospitals(scopeHospitals(data || []));
   };
 
   useEffect(() => {
@@ -397,7 +400,9 @@ GRANT USAGE, SELECT ON SEQUENCE gebe_okulu_seminars_id_seq TO authenticated;`;
                   onChange={(e) => setFormData({ ...formData, hospital_id: e.target.value })}
                   className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-all bg-white"
                 >
-                  <option value="">Tüm Şubeler (genel paylaşım)</option>
+                  {restricted
+                    ? <option value="">Şube seçin</option>
+                    : <option value="">Tüm Şubeler (genel paylaşım)</option>}
                   {hospitals.map((h) => (
                     <option key={h.id} value={String(h.id)}>{h.name}</option>
                   ))}

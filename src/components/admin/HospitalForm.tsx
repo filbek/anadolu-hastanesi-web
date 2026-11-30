@@ -11,6 +11,7 @@ import { CACHE_KEYS } from '../../services';
 import { useDepartments } from '../../hooks/useDepartments';
 import { useDoctors } from '../../hooks/useDoctors';
 import type { Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 type HospitalFormData = Omit<Hospital, 'id' | 'created_at'> & {
   id?: number | string;
@@ -27,6 +28,7 @@ const HospitalForm = ({ hospital, onSave, onCancel }: HospitalFormProps = {}) =>
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { allows: allowsHospital } = useHospitalScope();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<HospitalFormData>({
     name: '',
@@ -107,6 +109,12 @@ const HospitalForm = ({ hospital, onSave, onCancel }: HospitalFormProps = {}) =>
       setLoading(true);
       const { data, error } = await supabase.from('hospitals').select('*').eq('id', hospitalId).single();
       if (error) throw error;
+      // Şube kısıtlı ajans adresi elle yazıp başka şubeyi açmasın
+      if (data && !allowsHospital(data.id)) {
+        alert('Bu şubeyi düzenleme yetkiniz yok.');
+        navigate('/admin/hospitals');
+        return;
+      }
       if (data) setFormData(normalizeHospitalData(data));
     } catch (error) {
       console.error('Error fetching hospital:', error);

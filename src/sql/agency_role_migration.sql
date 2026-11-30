@@ -20,6 +20,10 @@
 -- SIRA: editor_role_migration.sql ve call_center_role_migration.sql'den
 -- SONRA. Idempotent. Çalıştırma: Supabase SQL Editor'a yapıştırıp Run.
 -- GERİ ALMA: "Agency write" politikalarını düşürmek yeterli.
+--
+-- DİKKAT: Bu dosya yeniden çalıştırılırsa "Agency write" politikaları
+-- şube kısıtı OLMADAN yeniden kurulur. Ardından
+-- agency_hospital_scope_migration.sql de mutlaka yeniden çalıştırılmalı.
 -- ============================================================
 
 

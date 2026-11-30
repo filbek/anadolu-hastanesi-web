@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaUser, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { supabase } from '../../lib/supabase';
 import type { ManagementTeamMember, Doctor, Hospital } from '../../lib/supabase';
+import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface MemberWithDoctor extends ManagementTeamMember {
   doctor?: Doctor | null;
@@ -37,6 +38,7 @@ const hospitalKey = (hospitalId: ManagementTeamMember['hospital_id']) =>
 
 const AdminManagementTeam = () => {
   const { t } = useTranslation();
+  const { scopeRows, scopeHospitals } = useHospitalScope();
   const [members, setMembers] = useState<MemberWithDoctor[]>([]);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,8 +71,9 @@ const AdminManagementTeam = () => {
       if (error) throw error;
       if (hospitalError) throw hospitalError;
 
-      setMembers(data || []);
-      setHospitals((hospitalData || []) as Hospital[]);
+      // Şube kısıtlı ajans yalnızca kendi şubesinin ekibini görür
+      setMembers(scopeRows(data || []));
+      setHospitals(scopeHospitals((hospitalData || []) as Hospital[]));
     } catch (error) {
       console.error('Error fetching management team:', error);
     } finally {
