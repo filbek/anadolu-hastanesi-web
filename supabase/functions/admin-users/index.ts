@@ -31,8 +31,36 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const ALLOWED_ROLES = ['user', 'editor', 'hr', 'call_center', 'admin', 'super_admin'] as const;
+const ALLOWED_ROLES = ['user', 'editor', 'agency', 'hr', 'call_center', 'admin', 'super_admin'] as const;
 type Role = (typeof ALLOWED_ROLES)[number];
+
+// Ajans rolüne verilebilecek modüller. src/lib/roles.ts (AGENCY_MODULES)
+// ve agency_role_migration.sql ile aynı liste; istemciden gelen rota
+// buradan süzülür ki panelden başka bir modül "izinli" yazılamasın.
+const AGENCY_PATHS = [
+  '/admin/home-settings',
+  '/admin/hero-slides',
+  '/admin/hospitals',
+  '/admin/departments',
+  '/admin/doctors',
+  '/admin/articles',
+  '/admin/testimonials',
+  '/admin/news',
+  '/admin/health-tourism',
+  '/admin/contact-info',
+  '/admin/management-team',
+  '/admin/gebe-okulu',
+  '/admin/social-responsibility',
+  '/admin/pages',
+  '/admin/media',
+  '/admin/video-content',
+];
+
+/** Gönderilmediyse undefined (dokunma); gönderildiyse süzülmüş liste */
+const cleanAgencyPaths = (value: unknown): string[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  return AGENCY_PATHS.filter((p) => value.includes(p));
+};
 
 // Kullanıcı yönetimi yapabilecek roller
 const MANAGER_ROLES = ['admin', 'super_admin'];
@@ -47,6 +75,7 @@ interface Payload {
   full_name?: string;
   role?: string;
   is_active?: boolean;
+  allowed_admin_paths?: string[];
 }
 
 const json = (body: unknown, status = 200) =>
@@ -121,6 +150,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Bu işlem için yetkiniz yok' }, 403);
       }
       // Süpervizör yalnızca çağrı merkezi hesabı açar; rol değiştiremez
+      delete payload.allowed_admin_paths;
       if (action === 'create') payload.role = 'call_center';
       if (action === 'update') {
         delete payload.role;
@@ -154,10 +184,21 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ error: error.message }, 400);
 
       const ids = data.users.map((u) => u.id);
-      const { data: profiles } = await admin
+      const idFilter = ids.length ? ids : ['00000000-0000-0000-0000-000000000000'];
+      let { data: profiles, error: profilesError } = await admin
         .from('profiles')
-        .select('id, full_name, role, avatar_url')
-        .in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
+        .select('id, full_name, role, avatar_url, allowed_admin_paths')
+        .in('id', idFilter);
+
+      // agency_role_migration.sql henüz çalıştırılmadıysa sütun yoktur;
+      // liste rolsüz görünmesin diye sütunsuz tekrar dene
+      if (profilesError) {
+        console.error('admin-users profil listesi hatası:', profilesError);
+        ({ data: profiles } = await admin
+          .from('profiles')
+          .select('id, full_name, role, avatar_url')
+          .in('id', idFilter) as any);
+      }
 
       const profileById = new Map(
         (profiles ?? []).map((p: any) => [p.id, p]),
@@ -175,6 +216,7 @@ Deno.serve(async (req: Request) => {
           created_at: u.created_at,
           last_login: u.last_sign_in_at ?? '',
           avatar_url: p.avatar_url || u.user_metadata?.avatar_url || undefined,
+          allowed_admin_paths: p.allowed_admin_paths ?? [],
         };
       });
 
@@ -191,6 +233,11 @@ Deno.serve(async (req: Request) => {
       }
       if (!ALLOWED_ROLES.includes(role)) {
         return json({ error: 'Geçersiz rol' }, 400);
+      }
+
+      const agencyPaths = role === 'agency' ? cleanAgencyPaths(payload.allowed_admin_paths) ?? [] : undefined;
+      if (agencyPaths && agencyPaths.length === 0) {
+        return json({ error: 'Ajans kullanıcısı için en az bir modül seçin' }, 400);
       }
 
       const { data, error } = await admin.auth.admin.createUser({
@@ -211,6 +258,9 @@ Deno.serve(async (req: Request) => {
           email,
           full_name: full_name ?? '',
           role,
+          // Yalnızca ajansta yazılır; migration çalışmamış ortamda diğer
+          // rollerin oluşturulması olmayan sütuna takılmasın
+          ...(agencyPaths ? { allowed_admin_paths: agencyPaths } : {}),
         },
         { onConflict: 'id' },
       );
@@ -226,6 +276,7 @@ Deno.serve(async (req: Request) => {
           full_name: full_name ?? '',
           role,
           is_active: isActive,
+          allowed_admin_paths: agencyPaths ?? [],
           created_at: data.user!.created_at,
           last_login: '',
         },
@@ -252,6 +303,11 @@ Deno.serve(async (req: Request) => {
 
       if (payload.password !== undefined && payload.password.length < 6) {
         return json({ error: 'Şifre en az 6 karakter olmalı' }, 400);
+      }
+
+      const agencyPaths = cleanAgencyPaths(payload.allowed_admin_paths);
+      if (role === 'agency' && agencyPaths && agencyPaths.length === 0) {
+        return json({ error: 'Ajans kullanıcısı için en az bir modül seçin' }, 400);
       }
 
       // Yalnızca gönderilen alanlar; eksik rol 'user' diye yazılmasın
@@ -292,6 +348,7 @@ Deno.serve(async (req: Request) => {
       if (email) profileUpdate.email = email;
       if (full_name !== undefined) profileUpdate.full_name = full_name;
       if (role) profileUpdate.role = role;
+      if (agencyPaths) profileUpdate.allowed_admin_paths = agencyPaths;
 
       if (Object.keys(profileUpdate).length) {
         const { error: pErr } = await admin

@@ -2,13 +2,18 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaSearch, FaEdit, FaTrash, FaUserPlus, FaSave } from 'react-icons/fa';
 import { callAdminUsers } from '../../services/adminUsersService';
+import { AGENCY_MODULES } from '../../lib/roles';
+
+const AGENCY_GROUPS = Array.from(new Set(AGENCY_MODULES.map((m) => m.group)));
 
 interface User {
   id: string;
   email: string;
   full_name: string;
-  role: 'admin' | 'editor' | 'hr' | 'call_center' | 'user' | 'super_admin';
+  role: 'admin' | 'editor' | 'agency' | 'hr' | 'call_center' | 'user' | 'super_admin';
   is_active: boolean;
+  /** Ajans rolünde görülebilen admin rotaları */
+  allowed_admin_paths?: string[];
   created_at: string;
   last_login: string;
   avatar_url?: string;
@@ -28,7 +33,8 @@ const AdminUsers = () => {
     full_name: '',
     role: 'user' as User['role'],
     is_active: true,
-    password: ''
+    password: '',
+    allowed_admin_paths: [] as string[]
   });
 
   useEffect(() => {
@@ -54,6 +60,14 @@ const AdminUsers = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const isAgency = formData.role === 'agency';
+    if (isAgency && formData.allowed_admin_paths.length === 0) {
+      alert(t('admin.users.agencyNoModules', 'Ajans kullanıcısı için en az bir menü seçin.'));
+      return;
+    }
+    // Yalnızca ajansta gönderilir; diğer rollerde kayıtlı liste değişmez
+    const agencyFields = isAgency ? { allowed_admin_paths: formData.allowed_admin_paths } : {};
+
     try {
       setSaving(true);
 
@@ -65,14 +79,15 @@ const AdminUsers = () => {
           full_name: formData.full_name,
           role: formData.role,
           is_active: formData.is_active,
+          ...agencyFields,
           // Boşsa gönderilmez; şifre değişmez
           ...(formData.password ? { password: formData.password } : {})
         });
 
-        const { password: _password, ...rest } = formData;
+        const { password: _password, allowed_admin_paths: paths, ...rest } = formData;
         setUsers(users.map(user =>
           user.id === editingUser.id
-            ? { ...user, ...rest }
+            ? { ...user, ...rest, ...(isAgency ? { allowed_admin_paths: paths } : {}) }
             : user
         ));
       } else {
@@ -82,7 +97,8 @@ const AdminUsers = () => {
           password: formData.password,
           full_name: formData.full_name,
           role: formData.role,
-          is_active: formData.is_active
+          is_active: formData.is_active,
+          ...agencyFields
         });
 
         setUsers([created, ...users]);
@@ -95,7 +111,8 @@ const AdminUsers = () => {
         full_name: '',
         role: 'user',
         is_active: true,
-        password: ''
+        password: '',
+        allowed_admin_paths: []
       });
 
       alert(editingUser ? t('admin.userUpdated', 'Kullanıcı güncellendi!') : t('admin.userCreated', 'Kullanıcı oluşturuldu!'));
@@ -128,7 +145,8 @@ const AdminUsers = () => {
       full_name: user.full_name,
       role: user.role,
       is_active: user.is_active,
-      password: ''
+      password: '',
+      allowed_admin_paths: user.allowed_admin_paths ?? []
     });
     setShowForm(true);
   };
@@ -141,6 +159,8 @@ const AdminUsers = () => {
         return 'bg-red-100 text-red-800';
       case 'editor':
         return 'bg-blue-100 text-blue-800';
+      case 'agency':
+        return 'bg-indigo-100 text-indigo-800';
       case 'hr':
         return 'bg-purple-100 text-purple-800';
       case 'call_center':
@@ -158,6 +178,8 @@ const AdminUsers = () => {
         return t('admin.role.admin', 'Yönetici');
       case 'editor':
         return t('admin.role.editor', 'Editör');
+      case 'agency':
+        return t('admin.role.agency', 'Ajans');
       case 'hr':
         return t('admin.role.hr', 'İnsan Kaynakları');
       case 'call_center':
@@ -193,7 +215,8 @@ const AdminUsers = () => {
               full_name: '',
               role: 'user',
               is_active: true,
-              password: ''
+              password: '',
+              allowed_admin_paths: []
             });
           }}
           className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors flex items-center"
@@ -276,6 +299,11 @@ const AdminUsers = () => {
                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleBadgeColor(user.role)}`}>
                       {getRoleLabel(user.role)}
                     </span>
+                    {user.role === 'agency' && (
+                      <div className="mt-1 text-xs text-gray-500">
+                        {(user.allowed_admin_paths ?? []).length} {t('admin.users.agencyModuleCount', 'menü')}
+                      </div>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${user.is_active
@@ -386,11 +414,73 @@ const AdminUsers = () => {
                 >
                   <option value="user">{t('admin.role.user', 'Kullanıcı')}</option>
                   <option value="editor">{t('admin.role.editor', 'Editör')}</option>
+                  <option value="agency">{t('admin.role.agency', 'Ajans')}</option>
                   <option value="hr">{t('admin.role.hr', 'İnsan Kaynakları')}</option>
                   <option value="call_center">{t('admin.role.callCenter', 'Çağrı Merkezi')}</option>
                   <option value="admin">{t('admin.role.admin', 'Yönetici')}</option>
                 </select>
               </div>
+
+              {formData.role === 'agency' && (
+                <fieldset className="border border-gray-200 rounded-lg p-4">
+                  <legend className="px-1 text-sm font-medium text-gray-700">
+                    {t('admin.users.agencyModules', 'Görebileceği menüler')}
+                  </legend>
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-xs text-gray-500">
+                      {t(
+                        'admin.users.agencyModulesHint',
+                        'Ajans yalnızca işaretlenen bölümleri görür ve düzenleyebilir.'
+                      )}
+                    </p>
+                    <div className="flex-shrink-0 space-x-3 text-xs">
+                      <button
+                        type="button"
+                        className="text-primary hover:underline"
+                        onClick={() =>
+                          setFormData({ ...formData, allowed_admin_paths: AGENCY_MODULES.map((m) => m.path) })
+                        }
+                      >
+                        {t('admin.selectAll', 'Tümünü seç')}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-gray-500 hover:underline"
+                        onClick={() => setFormData({ ...formData, allowed_admin_paths: [] })}
+                      >
+                        {t('admin.clear', 'Temizle')}
+                      </button>
+                    </div>
+                  </div>
+                  {AGENCY_GROUPS.map((group) => (
+                    <div key={group} className="mb-3 last:mb-0">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">
+                        {group}
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5">
+                        {AGENCY_MODULES.filter((m) => m.group === group).map((m) => (
+                          <label key={m.path} className="flex items-center text-sm text-gray-700">
+                            <input
+                              type="checkbox"
+                              className="mr-2"
+                              checked={formData.allowed_admin_paths.includes(m.path)}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  allowed_admin_paths: e.target.checked
+                                    ? [...formData.allowed_admin_paths, m.path]
+                                    : formData.allowed_admin_paths.filter((p) => p !== m.path)
+                                })
+                              }
+                            />
+                            {m.label}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
+              )}
 
               <div className="flex items-center">
                 <input

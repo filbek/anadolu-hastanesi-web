@@ -199,6 +199,8 @@ export type UserProfile = {
   phone?: string;
   avatar_url?: string;
   role?: string; // Admin rolü için eklendi
+  /** Ajans rolünde görülebilen admin rotaları (Kullanıcılar sayfasından atanır) */
+  allowed_admin_paths?: string[] | null;
   created_at?: string;
 };
 

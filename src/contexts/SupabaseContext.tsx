@@ -176,6 +176,7 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
       // role, id ve email istemciden güncellenemez
       const safeUpdates: Partial<UserProfile> = { ...profile };
       delete safeUpdates.role;
+      delete safeUpdates.allowed_admin_paths;
       delete safeUpdates.id;
       delete safeUpdates.email;
 

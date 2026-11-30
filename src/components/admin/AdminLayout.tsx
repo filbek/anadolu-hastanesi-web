@@ -77,7 +77,8 @@ const AdminLayout = () => {
   const isChatOperator = !!user && canUseLiveChat(userProfile);
 
   /*
-   * Kısıtlı roller: editör yalnızca içerik modüllerini, İK (hr) yalnızca
+   * Kısıtlı roller: editör yalnızca içerik modüllerini, ajans yalnızca
+   * Kullanıcılar sayfasında kendisine işaretlenen modülleri, İK (hr) yalnızca
    * İnsan Kaynakları modülünü, çağrı merkezi (call_center) yalnızca
    * Canlı Destek'i görür.
    *
@@ -222,6 +223,28 @@ ${waiting.length} görüşme yanıt bekliyor.` : ''),
 
   if (!canAccessPanel) {
     return <Navigate to="/" />;
+  }
+
+  // Ajans hesabı açılmış ama henüz modül işaretlenmemiş: yönlendirilecek
+  // sayfa yok. Yönlendirme döngüsüne girmek yerine durumu söyle.
+  if (allowedPaths && allowedPaths.length === 0) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
+        <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
+          <h1 className="mb-2 text-lg font-semibold text-slate-900">Henüz modül atanmamış</h1>
+          <p className="mb-6 text-sm text-slate-600">
+            Hesabınız için yönetim panelinde görüntülenecek bir bölüm tanımlanmamış.
+            Lütfen site yöneticisiyle iletişime geçin.
+          </p>
+          <button
+            onClick={() => signOut()}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
+          >
+            Çıkış Yap
+          </button>
+        </div>
+      </div>
+    );
   }
 
   // Kısıtlı rollerde panelin giriş noktası Dashboard değil, kendi modülüdür

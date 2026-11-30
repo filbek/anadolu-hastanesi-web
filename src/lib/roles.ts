@@ -17,13 +17,13 @@
 // bağlantısı sanıp "does not provide an export named" hatası verebilir.
 import type { UserProfile } from './supabase';
 
-export type AppRole = 'user' | 'editor' | 'hr' | 'call_center' | 'admin' | 'super_admin';
+export type AppRole = 'user' | 'editor' | 'agency' | 'hr' | 'call_center' | 'admin' | 'super_admin';
 
 /** Tüm yönetim modüllerine erişebilen roller */
 export const ADMIN_ROLES: AppRole[] = ['admin', 'super_admin'];
 
 /** Yönetim paneline (kendi izinli sayfalarıyla) girebilen roller */
-export const PANEL_ROLES: AppRole[] = [...ADMIN_ROLES, 'editor', 'hr', 'call_center'];
+export const PANEL_ROLES: AppRole[] = [...ADMIN_ROLES, 'editor', 'agency', 'hr', 'call_center'];
 
 export const isAdminRole = (profile?: UserProfile | null): boolean =>
   !!profile?.role && ADMIN_ROLES.includes(profile.role as AppRole);
@@ -75,11 +75,52 @@ export const EDITOR_ALLOWED_PATHS = [
 ];
 
 /**
+ * Ajans rolü: panele girer, yalnızca Kullanıcılar sayfasında kendisine
+ * işaretlenen modülleri görür (profiles.allowed_admin_paths).
+ */
+export const isAgencyRole = (profile?: UserProfile | null): boolean =>
+  profile?.role === 'agency';
+
+/**
+ * Ajansa verilebilecek modüller — Kullanıcılar sayfasındaki onay
+ * kutuları bu listeden çizilir. Editörünkilerle aynı içerik modülleri;
+ * hasta verisi ve sistem ayarları bilerek yok. Liste değişirse
+ * agency_role_migration.sql (tablo → modül eşlemesi) ve admin-users
+ * edge function'ındaki AGENCY_PATHS de güncellenmelidir.
+ */
+export const AGENCY_MODULES: { path: string; label: string; group: string }[] = [
+  { path: '/admin/home-settings', label: 'Ana Sayfa', group: 'Sayfa Yönetimi' },
+  { path: '/admin/hero-slides', label: 'Hero Slider', group: 'Sayfa Yönetimi' },
+  { path: '/admin/hospitals', label: 'Hastaneler', group: 'Sayfa Yönetimi' },
+  { path: '/admin/departments', label: 'Bölümler', group: 'Sayfa Yönetimi' },
+  { path: '/admin/doctors', label: 'Doktorlar', group: 'Sayfa Yönetimi' },
+  { path: '/admin/articles', label: 'Sağlık Rehberi', group: 'Sayfa Yönetimi' },
+  { path: '/admin/testimonials', label: 'Hasta Yorumları', group: 'Sayfa Yönetimi' },
+  { path: '/admin/news', label: 'Haberler', group: 'Sayfa Yönetimi' },
+  { path: '/admin/health-tourism', label: 'Sağlık Turizmi', group: 'Sayfa Yönetimi' },
+  { path: '/admin/contact-info', label: 'İletişim', group: 'Sayfa Yönetimi' },
+  { path: '/admin/management-team', label: 'Yönetim Ekibi', group: 'Sayfa Yönetimi' },
+  { path: '/admin/gebe-okulu', label: 'Gebe Okulu', group: 'Sayfa Yönetimi' },
+  { path: '/admin/social-responsibility', label: 'Sosyal Sorumluluk', group: 'Sayfa Yönetimi' },
+  { path: '/admin/pages', label: 'Tüm Sayfalar', group: 'İçerik & Medya' },
+  { path: '/admin/media', label: 'Medya Galerisi', group: 'İçerik & Medya' },
+  { path: '/admin/video-content', label: 'Video İçerikler', group: 'İçerik & Medya' },
+];
+
+/** Ajansın izinli rotaları: atanmış ve hâlâ verilebilir olanlar, menü sırasıyla */
+export const agencyPathsFor = (profile?: UserProfile | null): string[] => {
+  const granted = profile?.allowed_admin_paths ?? [];
+  return AGENCY_MODULES.map((m) => m.path).filter((p) => granted.includes(p));
+};
+
+/**
  * Kısıtlı rollerin izinli rotaları; tüm panele erişen roller
  * için null. Menü filtresi ve yönlendirme bunu kullanır.
+ * Ajansa henüz modül atanmamışsa boş dizi döner.
  */
 export const restrictedPathsFor = (profile?: UserProfile | null): string[] | null => {
   if (isEditorRole(profile)) return EDITOR_ALLOWED_PATHS;
+  if (isAgencyRole(profile)) return agencyPathsFor(profile);
   if (isHrOnlyRole(profile)) return HR_ALLOWED_PATHS;
   if (isCallCenterOnlyRole(profile)) return CALL_CENTER_ALLOWED_PATHS;
   return null;
@@ -97,6 +138,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: 'Süper Yönetici',
   admin: 'Yönetici',
   editor: 'Editör',
+  agency: 'Ajans',
   hr: 'İnsan Kaynakları',
   call_center: 'Çağrı Merkezi',
   user: 'Kullanıcı',
