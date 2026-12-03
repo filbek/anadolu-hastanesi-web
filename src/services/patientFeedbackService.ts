@@ -31,25 +31,25 @@ export async function getPatientFeedback(): Promise<PatientFeedback[]> {
 export async function createPatientFeedback(feedback: Omit<PatientFeedback, 'id' | 'created_at' | 'is_read' | 'is_responded'>) {
   const payload = { ...feedback, is_read: false, is_responded: false } as Record<string, any>;
 
-  let { data, error } = await supabase
+  // DİKKAT: .select() eklemeyin. Ziyaretçi (anon) bu tabloya yalnızca yazabilir,
+  // okuyamaz; eklenen satırı geri istemek "permission denied" ile formu bozar.
+  let { error } = await supabase
     .from('patient_feedback')
-    .insert([payload])
-    .select();
+    .insert([payload]);
 
   // 'source' kolonu henüz eklenmemişse (migration çalıştırılmadıysa) o alan olmadan tekrar dene
   if (error && 'source' in payload && /source/i.test(error.message || '')) {
     const { source: _omit, ...withoutSource } = payload;
-    ({ data, error } = await supabase
+    ({ error } = await supabase
       .from('patient_feedback')
-      .insert([withoutSource])
-      .select());
+      .insert([withoutSource]));
   }
 
   if (error) {
     console.error('Error creating patient feedback:', error);
     return { error, data: null };
   }
-  return { data, error: null };
+  return { data: null, error: null };
 }
 
 export async function updatePatientFeedback(id: number, updates: Partial<PatientFeedback>) {
