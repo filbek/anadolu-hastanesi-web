@@ -5,6 +5,7 @@ import { FaPhoneAlt, FaWhatsapp, FaLanguage, FaSpinner } from 'react-icons/fa';
 import { supabase } from '../lib/supabase';
 import type { Interpreter } from '../lib/interpreters';
 import { splitLanguages, formatPhone, telHref, whatsappHref } from '../lib/interpreters';
+import { flagsForLabel, countryName } from '../lib/interpreterFlags';
 
 /**
  * Tercüman / danışman listesi — hastane bankolarındaki görseldeki QR kod bu
@@ -175,6 +176,7 @@ const InterpretersPage = () => {
             <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {items.map((item) => {
                 const langs = splitLanguages(item.languages);
+                const shown = new Set<string>();
                 return (
                   <li
                     key={item.id}
@@ -183,14 +185,29 @@ const InterpretersPage = () => {
                     <h2 className="text-lg font-bold text-secondary">{item.name}</h2>
                     {langs.length > 0 && (
                       <ul className="mt-3 flex flex-wrap gap-2" aria-label={c.title}>
-                        {langs.map((l) => (
-                          <li
-                            key={l}
-                            className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold"
-                          >
-                            {l}
-                          </li>
-                        ))}
+                        {langs.map((l) => {
+                          // Aynı bayrak bir kartta yalnızca bir kez gösterilir (ör. Fransa + Fransızca).
+                          const flags = flagsForLabel(l).filter((f) => !shown.has(f.code));
+                          flags.forEach((f) => shown.add(f.code));
+                          return (
+                            <li
+                              key={l}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold"
+                            >
+                              {flags.map(({ code, Flag }) => (
+                                <Flag
+                                  key={code}
+                                  // Tek bayrak etiketi yineler (süs); bölge etiketinde ülke adını taşır.
+                                  {...(flags.length > 1
+                                    ? { role: 'img', title: countryName(code, lang) }
+                                    : { 'aria-hidden': true })}
+                                  className="h-3.5 w-[21px] flex-shrink-0 rounded-[2px] ring-1 ring-black/10"
+                                />
+                              ))}
+                              <span>{l}</span>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                     {item.phone && (
