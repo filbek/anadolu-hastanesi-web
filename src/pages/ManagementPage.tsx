@@ -39,6 +39,74 @@ const fadeUp = {
   transition: { duration: 0.5 },
 };
 
+/** Açık (henüz atanmamış) pozisyon mu? */
+const isOpenPosition = (name: string) =>
+  name === '—' || name === '-' || name.toLowerCase().includes('açık');
+
+const memberImage = (member: MemberWithDoctor): string => {
+  if (member.doctor?.image) return member.doctor.image;
+  if (member.image) return member.image;
+  return avatar(member.name);
+};
+
+/** Hiyerarşi görünümünde kullanılan kişi kartı. `featured`: en üst seviye. */
+const HierarchyCard = ({
+  member,
+  featured = false,
+  positionOpenLabel,
+}: {
+  member: MemberWithDoctor;
+  featured?: boolean;
+  positionOpenLabel: string;
+}) => {
+  const isEmpty = isOpenPosition(member.name);
+  const isDoctor = member.role === 'chief_physician' || member.role === 'assistant_chief';
+  return (
+    <div
+      className={`h-full rounded-2xl p-6 border transition-all duration-300 flex flex-col items-center text-center ${
+        isEmpty
+          ? 'bg-white/60 border-dashed border-gray-200 text-gray-400'
+          : featured
+            ? 'bg-white border-gray-100 border-t-4 border-t-primary shadow-lg'
+            : 'bg-white border-gray-100 hover:shadow-lg'
+      }`}
+    >
+      <div
+        className={`${featured ? 'w-36 h-36' : 'w-28 h-28'} rounded-full border-[5px] overflow-hidden mb-4 ${
+          isEmpty ? 'border-gray-200 bg-gray-100' : 'border-white shadow-lg'
+        }`}
+      >
+        {!isEmpty ? (
+          <img src={memberImage(member)} alt={member.name} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-gray-300">
+            <FaBriefcaseMedical size={28} aria-hidden="true" />
+          </div>
+        )}
+      </div>
+
+      <div
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold mb-2 ${
+          isEmpty ? 'bg-gray-100 text-gray-500' : 'bg-primary/10 text-primary'
+        }`}
+      >
+        {isDoctor ? <FaUserMd aria-hidden="true" /> : <FaUserTie aria-hidden="true" />}
+        {member.title}
+      </div>
+
+      <h3
+        className={`${featured ? 'text-lg' : 'text-base'} font-bold mb-1 ${
+          isEmpty ? 'text-gray-500' : 'text-secondary'
+        }`}
+      >
+        {isEmpty ? positionOpenLabel : member.name}
+      </h3>
+
+      {member.department && <p className="text-gray-500 text-sm">{member.department}</p>}
+    </div>
+  );
+};
+
 const roleSectionMeta: Record<string, { label: string; title: string; highlight: string; icon: React.ReactNode }> = {
   board: {
     label: 'Üst Yönetim',
@@ -168,11 +236,7 @@ const ManagementPage = () => {
     }
   };
 
-  const getMemberImage = (member: MemberWithDoctor): string => {
-    if (member.doctor?.image) return member.doctor.image;
-    if (member.image) return member.image;
-    return avatar(member.name);
-  };
+  const getMemberImage = memberImage;
 
   /* ─── Şube (hastane) bazlı gruplama ─── */
   const tabs = useMemo(() => {
@@ -212,9 +276,51 @@ const ManagementPage = () => {
     ? members.filter(m => hospitalKey(m.hospital_id) === activeTab)
     : [];
 
-  const boardMembers = visibleMembers.filter(m => m.role === 'board');
-  const chiefPhysicians = visibleMembers.filter(m => m.role === 'chief_physician');
-  const assistantChiefs = visibleMembers.filter(m => m.role === 'assistant_chief');
+  /* ─── Organizasyon şeması hiyerarşisi (parent_id) ───
+     Sekmedeki üyelerden en az biri bir üst yöneticiye bağlanmışsa sekme
+     hiyerarşik çizilir; aksi halde rol bazlı eski görünüm kullanılır. */
+  const hierarchy = useMemo(() => {
+    const ids = new Set(visibleMembers.map(m => m.id));
+    const hasParent = (m: MemberWithDoctor) =>
+      m.parent_id != null && m.parent_id !== m.id && ids.has(m.parent_id);
+    if (!visibleMembers.some(hasParent)) return null;
+
+    const childrenOf = new Map<number, MemberWithDoctor[]>();
+    const roots: MemberWithDoctor[] = [];
+    visibleMembers.forEach(m => {
+      if (hasParent(m)) {
+        const list = childrenOf.get(m.parent_id as number) || [];
+        list.push(m);
+        childrenOf.set(m.parent_id as number, list);
+      } else {
+        roots.push(m);
+      }
+    });
+
+    // Üstten alta (seviye seviye) dolaş: her yönetici için bağlı kadro grubu
+    const groups: { parent: MemberWithDoctor; children: MemberWithDoctor[] }[] = [];
+    const seen = new Set<number>(roots.map(r => r.id));
+    const queue = [...roots];
+    while (queue.length > 0) {
+      const node = queue.shift() as MemberWithDoctor;
+      const kids = (childrenOf.get(node.id) || []).filter(k => !seen.has(k.id));
+      if (kids.length === 0) continue;
+      kids.forEach(k => seen.add(k.id));
+      groups.push({ parent: node, children: kids });
+      queue.push(...kids);
+    }
+    // Döngüsel bağlanmış (hatalı) kayıtlar kaybolmasın: en üst seviyeye ekle
+    visibleMembers.forEach(m => {
+      if (!seen.has(m.id)) roots.push(m);
+    });
+
+    return { roots, groups };
+  }, [members, activeTab]);
+
+  const flatMembers = hierarchy ? [] : visibleMembers;
+  const boardMembers = flatMembers.filter(m => m.role === 'board');
+  const chiefPhysicians = flatMembers.filter(m => m.role === 'chief_physician');
+  const assistantChiefs = flatMembers.filter(m => m.role === 'assistant_chief');
 
   const adminRoles = [
     'administrative',
@@ -225,7 +331,7 @@ const ManagementPage = () => {
     'hospitality_services_manager',
     'quality_management_manager',
   ];
-  const adminMembers = visibleMembers.filter(m => adminRoles.includes(m.role));
+  const adminMembers = flatMembers.filter(m => adminRoles.includes(m.role));
 
   const activeOrgChartUrl = activeTab ? orgCharts[activeTab] || null : null;
 
@@ -385,6 +491,88 @@ const ManagementPage = () => {
         </section>
       )}
 
+      {/* ─── HİYERARŞİK GÖRÜNÜM (organizasyon şeması) ─── */}
+      {!loading && !error && hierarchy && (
+        <>
+          <section className="bg-gray-50 py-16 lg:py-20">
+            <div className="container-custom">
+              <motion.div {...fadeUp} className="flex items-center gap-3 mb-6">
+                <span className="block h-px flex-1 bg-gray-200 max-w-[60px]" />
+                <span className="text-xs uppercase tracking-[0.25em] text-primary font-bold">
+                  {t('management.hierarchyLabel', 'Organizasyon Yapısı')}
+                </span>
+              </motion.div>
+
+              <motion.h2 {...fadeUp} className="text-3xl md:text-4xl font-black text-secondary mb-12">
+                {t('management.hierarchyTitle', 'Üst')}{' '}
+                <span className="text-primary">{t('management.hierarchyHighlight', 'Yönetim')}</span>
+              </motion.h2>
+
+              <ul className={`list-none p-0 m-0 ${hierarchy.roots.length === 1 ? 'max-w-sm mx-auto' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'}`}>
+                {hierarchy.roots.map((member, idx) => (
+                  <motion.li
+                    key={member.id}
+                    {...fadeUp}
+                    transition={{ duration: 0.5, delay: idx * 0.08 }}
+                  >
+                    <HierarchyCard
+                      member={member}
+                      featured
+                      positionOpenLabel={t('management.positionOpen', 'Pozisyon Açık')}
+                    />
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {hierarchy.groups.map((group, groupIdx) => (
+            <section
+              key={group.parent.id}
+              className={`${groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} py-16 lg:py-20`}
+            >
+              <div className="container-custom">
+                <motion.div {...fadeUp} className="flex items-center gap-4 mb-10">
+                  <div className="w-16 h-16 rounded-full border-4 border-white shadow-md overflow-hidden flex-shrink-0 bg-gray-100">
+                    <img
+                      src={getMemberImage(group.parent)}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-primary font-bold mb-1">
+                      {t('management.reportsLabel', 'Bağlı Yönetim Kadrosu')}
+                    </p>
+                    <h2 className="text-xl md:text-2xl font-black text-secondary">
+                      {group.parent.title}
+                      {!isOpenPosition(group.parent.name) && (
+                        <span className="text-gray-500 font-semibold"> — {group.parent.name}</span>
+                      )}
+                    </h2>
+                  </div>
+                </motion.div>
+
+                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 list-none p-0 m-0 border-l-4 border-primary/20 pl-4 md:pl-8">
+                  {group.children.map((member, idx) => (
+                    <motion.li
+                      key={member.id}
+                      {...fadeUp}
+                      transition={{ duration: 0.5, delay: idx * 0.07 }}
+                    >
+                      <HierarchyCard
+                        member={member}
+                        positionOpenLabel={t('management.positionOpen', 'Pozisyon Açık')}
+                      />
+                    </motion.li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ))}
+        </>
+      )}
+
       {/* ─── BAŞKAN VEKİLİ / ÜST YÖNETİM ─── */}
       {!loading && boardMembers.length > 0 && (
         <section className="bg-gray-50 py-20 lg:py-28">
@@ -519,7 +707,7 @@ const ManagementPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {adminMembers.map((member, idx) => {
-                const isEmpty = member.name === '—' || member.name === '-' || member.name.toLowerCase().includes('açık');
+                const isEmpty = isOpenPosition(member.name);
                 return (
                   <motion.div
                     key={member.id}

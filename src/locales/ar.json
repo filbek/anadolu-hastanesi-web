@@ -2301,7 +2301,11 @@
     "adminLabel": "الإدارة الإدارية",
     "adminTitle": "إدارة الشؤون",
     "adminHighlight": "الإدارية والخدمات",
-    "positionOpen": "منصب شاغر"
+    "positionOpen": "منصب شاغر",
+    "hierarchyLabel": "الهيكل التنظيمي",
+    "hierarchyTitle": "الإدارة",
+    "hierarchyHighlight": "العليا",
+    "reportsLabel": "المديرون التابعون"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

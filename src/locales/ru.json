@@ -2301,7 +2301,11 @@
     "adminLabel": "Административное руководство",
     "adminTitle": "Административное",
     "adminHighlight": "и сервисное управление",
-    "positionOpen": "Вакансия"
+    "positionOpen": "Вакансия",
+    "hierarchyLabel": "Организационная структура",
+    "hierarchyTitle": "Высшее",
+    "hierarchyHighlight": "руководство",
+    "reportsLabel": "Подчинённые руководители"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

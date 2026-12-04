@@ -2302,7 +2302,11 @@
     "adminLabel": "Administrative Management",
     "adminTitle": "Administrative and Service",
     "adminHighlight": "Management",
-    "positionOpen": "Position Open"
+    "positionOpen": "Position Open",
+    "hierarchyLabel": "Organizational Structure",
+    "hierarchyTitle": "Senior",
+    "hierarchyHighlight": "Management",
+    "reportsLabel": "Reporting Managers"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

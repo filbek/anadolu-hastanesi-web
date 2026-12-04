@@ -2301,7 +2301,11 @@
     "adminLabel": "Verwaltungsleitung",
     "adminTitle": "Verwaltungs- und",
     "adminHighlight": "Serviceleitung",
-    "positionOpen": "Position unbesetzt"
+    "positionOpen": "Position unbesetzt",
+    "hierarchyLabel": "Organisationsstruktur",
+    "hierarchyTitle": "Obere",
+    "hierarchyHighlight": "Leitung",
+    "reportsLabel": "Unterstellte Führungskräfte"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

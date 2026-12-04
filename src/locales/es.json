@@ -2301,7 +2301,11 @@
     "adminLabel": "Dirección administrativa",
     "adminTitle": "Dirección administrativa",
     "adminHighlight": "y de servicios",
-    "positionOpen": "Puesto vacante"
+    "positionOpen": "Puesto vacante",
+    "hierarchyLabel": "Estructura organizativa",
+    "hierarchyTitle": "Alta",
+    "hierarchyHighlight": "Dirección",
+    "reportsLabel": "Responsables a su cargo"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

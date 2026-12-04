@@ -2302,7 +2302,11 @@
     "adminLabel": "Административно ръководство",
     "adminTitle": "Административно и обслужващо",
     "adminHighlight": "ръководство",
-    "positionOpen": "Свободна позиция"
+    "positionOpen": "Свободна позиция",
+    "hierarchyLabel": "Организационна структура",
+    "hierarchyTitle": "Висше",
+    "hierarchyHighlight": "ръководство",
+    "reportsLabel": "Подчинени ръководители"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

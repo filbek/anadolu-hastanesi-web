@@ -2302,7 +2302,11 @@
     "adminLabel": "İdari Yönetim",
     "adminTitle": "İdari ve Hizmet",
     "adminHighlight": "Yönetimi",
-    "positionOpen": "Pozisyon Açık"
+    "positionOpen": "Pozisyon Açık",
+    "hierarchyLabel": "Organizasyon Yapısı",
+    "hierarchyTitle": "Üst",
+    "hierarchyHighlight": "Yönetim",
+    "reportsLabel": "Bağlı Yönetim Kadrosu"
   },
   "media": {
     "source1": "Hürriyet Sağlık",

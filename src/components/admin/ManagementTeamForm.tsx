@@ -36,6 +36,12 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
 
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  // Organizasyon şeması hiyerarşisi: "bağlı olduğu yönetici" adayları.
+  // parent_id kolonu henüz eklenmemişse (migration çalışmadıysa) alan gizlenir.
+  const [parentCandidates, setParentCandidates] = useState<
+    Pick<ManagementTeamMember, 'id' | 'name' | 'title' | 'hospital_id' | 'parent_id'>[]
+  >([]);
+  const [hasParentColumn, setHasParentColumn] = useState(false);
   const [formData, setFormData] = useState<Partial<ManagementTeamMember>>({
     name: '',
     title: '',
@@ -65,7 +71,22 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
     }
     fetchDoctors();
     fetchHospitals();
+    fetchParentCandidates();
   }, [member, id]);
+
+  const fetchParentCandidates = async () => {
+    const { data, error } = await supabase
+      .from('management_team')
+      .select('id, name, title, hospital_id, parent_id')
+      .order('display_order', { ascending: true });
+    if (error) {
+      // Kolon yoksa hata döner; alanı gizle, form eskisi gibi çalışsın.
+      setHasParentColumn(false);
+      return;
+    }
+    setParentCandidates(data || []);
+    setHasParentColumn(true);
+  };
 
   const fetchHospitals = async () => {
     try {
@@ -249,6 +270,27 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
 
   const previewImage = selectedDoctorImage || formData.image || null;
 
+  // Üst yönetici adayları: aynı şubedeki üyeler; kendisi ve kendi altındakiler hariç
+  // (döngüsel bağlantı oluşmasın).
+  const currentId = formData.id ?? (id ? parseInt(id) : null);
+  const descendantIds = new Set<number>();
+  if (currentId != null) {
+    let frontier = [currentId];
+    while (frontier.length > 0) {
+      const next = parentCandidates
+        .filter(c => c.parent_id != null && frontier.includes(c.parent_id) && !descendantIds.has(c.id))
+        .map(c => c.id);
+      next.forEach(n => descendantIds.add(n));
+      frontier = next;
+    }
+  }
+  const sameHospital = (a: unknown, b: unknown) =>
+    (a === null || a === undefined || a === '' ? '' : String(a)) ===
+    (b === null || b === undefined || b === '' ? '' : String(b));
+  const parentOptions = parentCandidates.filter(
+    c => c.id !== currentId && !descendantIds.has(c.id) && sameHospital(c.hospital_id, formData.hospital_id)
+  );
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -339,7 +381,14 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
                 <select
                   name="hospital_id"
                   value={formData.hospital_id ?? ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, hospital_id: e.target.value || null }))}
+                  onChange={(e) =>
+                    setFormData(prev => ({
+                      ...prev,
+                      hospital_id: e.target.value || null,
+                      // Üst yönetici aynı şubeden olmalı; şube değişince bağlantı sıfırlanır
+                      ...(hasParentColumn ? { parent_id: null } : {}),
+                    }))
+                  }
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   required={formData.role === 'quality_management_manager'}
                 >
@@ -358,6 +407,34 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
                     : 'Yönetim Kadromuz sayfasında üye bu hastanenin sekmesinde listelenir. Boş bırakılırsa grup (genel merkez) yönetimi olarak gösterilir.'}
                 </p>
               </div>
+
+              {hasParentColumn && (
+                <div>
+                  <label htmlFor="management-parent" className="block text-sm font-medium text-gray-700 mb-1">
+                    Bağlı Olduğu Yönetici (Organizasyon Şeması)
+                  </label>
+                  <select
+                    id="management-parent"
+                    name="parent_id"
+                    value={formData.parent_id ?? ''}
+                    onChange={(e) =>
+                      setFormData(prev => ({
+                        ...prev,
+                        parent_id: e.target.value ? parseInt(e.target.value) : null,
+                      }))
+                    }
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    <option value="">Yok (en üst seviye)</option>
+                    {parentOptions.map(c => (
+                      <option key={c.id} value={c.id}>{c.title} — {c.name}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Yönetim Kadromuz sayfasında üye, seçilen yöneticinin altında gösterilir. Yalnızca aynı şubedeki üyeler listelenir.
+                  </p>
+                </div>
+              )}
 
               <div ref={doctorDropdownRef}>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Bağlı Doktor (Opsiyonel)</label>

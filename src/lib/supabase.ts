@@ -178,6 +178,8 @@ export type ManagementTeamMember = {
   department?: string;
   doctor_id?: number | null;
   hospital_id?: number | string | null;
+  /** Organizasyon şemasında bağlı olduğu yönetici (management_team.id) */
+  parent_id?: number | null;
   image?: string;
   display_order?: number;
   is_active?: boolean;
