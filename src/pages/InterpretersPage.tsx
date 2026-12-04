@@ -5,13 +5,13 @@ import { FaPhoneAlt, FaWhatsapp, FaLanguage, FaSpinner } from 'react-icons/fa';
 import { supabase } from '../lib/supabase';
 import type { Interpreter } from '../lib/interpreters';
 import { splitLanguages, formatPhone, telHref, whatsappHref } from '../lib/interpreters';
-import { flagsForLabel, countryName } from '../lib/interpreterFlags';
+import { flagsForLabel, countryName, translateLabel } from '../lib/interpreterFlags';
 
 /**
  * Tercüman / danışman listesi — hastane bankolarındaki görseldeki QR kod bu
  * sayfayı açar. Sitede hiçbir yerden bağlantı verilmez; arama motorlarına kapalı.
  * Okuyanlar çoğunlukla yabancı hastalar olduğundan sayfa metinleri burada,
- * sitedeki 8 dilin hepsinde tutulur (dil, ziyaretçinin ülkesine göre seçilir).
+ * sitedeki 8 dilin hepsinde tutulur; site dili Türkçe iken sayfa İngilizce açılır.
  */
 type Copy = {
   title: string;
@@ -100,8 +100,11 @@ const COPY: Record<string, Copy> = {
 
 const InterpretersPage = () => {
   const { i18n } = useTranslation();
-  const lang = (i18n.language || 'tr').slice(0, 2);
-  const c = COPY[lang] || COPY.en;
+  // Sayfayı hastanede QR ile açan yabancı hastalar konumdan dolayı Türkçe görürdü;
+  // bu sayfa Türkçe yerine İngilizce açılır. Başka bir dil seçilmişse o dil kullanılır.
+  const siteLang = (i18n.language || 'tr').slice(0, 2);
+  const lang = siteLang === 'tr' || !COPY[siteLang] ? 'en' : siteLang;
+  const c = COPY[lang];
   const isRtl = lang === 'ar';
 
   const [items, setItems] = useState<Interpreter[]>([]);
@@ -139,7 +142,7 @@ const InterpretersPage = () => {
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
-      <div dir={isRtl ? 'rtl' : 'ltr'} className="bg-gray-50 min-h-screen pt-[72px]">
+      <div lang={lang} dir={isRtl ? 'rtl' : 'ltr'} className="bg-gray-50 min-h-screen pt-[72px]">
         <section className="bg-primary text-white">
           <div className="container-custom py-10 md:py-14">
             <div className="flex items-start gap-4">
@@ -204,7 +207,7 @@ const InterpretersPage = () => {
                                   className="h-3.5 w-[21px] flex-shrink-0 rounded-[2px] ring-1 ring-black/10"
                                 />
                               ))}
-                              <span>{l}</span>
+                              <span>{translateLabel(l, lang)}</span>
                             </li>
                           );
                         })}

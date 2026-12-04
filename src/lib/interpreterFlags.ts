@@ -7,75 +7,87 @@ import {
 /**
  * Tercüman listesindeki etiketlerin (ülke / bölge / dil adı) bayrak karşılıkları.
  * Etiketler panelden serbest metin girilir; burada tanınmayan etiket bayraksız
- * gösterilir. Yeni ülke eklemek için: bileşeni içe aktarın, FLAGS'e ekleyin ve
- * LABEL_CODES'a Türkçe adını (küçük harf, Türkçe karaktersiz) yazın.
+ * gösterilir ve çevrilmez. Yeni ülke eklemek için: bileşeni içe aktarın, FLAGS'e ekleyin
+ * ve LABELS'a Türkçe adını (küçük harf, Türkçe karaktersiz) İngilizcesiyle yazın.
  */
 const FLAGS: Record<string, FlagComponent> = {
   AE, AL, AM, AZ, BA, BG, DE, DZ, EG, ES, FR, GB, GE, GR, HR, HU, IE, IQ, IR, IT, KG, KZ, LY,
   MA, MD, ME, MK, NL, NZ, RO, RS, RU, SA, SI, TJ, TM, TN, UA, US, UZ, XK, ZA,
 };
 
-const LABEL_CODES: Record<string, string[]> = {
+type LabelInfo = {
+  /** Gösterilecek bayrakların ülke kodları */
+  codes: string[];
+  /** İngilizce karşılığı (sayfa varsayılan olarak İngilizce açılır) */
+  en: string;
+  /** Tek ülke etiketi: diğer dillerde ülke adı tarayıcıdan (Intl) alınır */
+  country?: true;
+  /** Dil etiketi: diğer dillerde dil adı tarayıcıdan (Intl) alınır */
+  language?: string;
+};
+
+const LABELS: Record<string, LabelInfo> = {
   // Ülkeler
-  almanya: ['DE'],
-  amerika: ['US'],
-  abd: ['US'],
-  arnavutluk: ['AL'],
-  azerbaycan: ['AZ'],
-  bae: ['AE'],
-  birlesikarapemirlikleri: ['AE'],
-  bosnahersek: ['BA'],
-  bosna: ['BA'],
-  bulgaristan: ['BG'],
-  cezayir: ['DZ'],
-  ermenistan: ['AM'],
-  fas: ['MA'],
-  fransa: ['FR'],
-  guneyafrika: ['ZA'],
-  gurcistan: ['GE'],
-  hirvatistan: ['HR'],
-  hollanda: ['NL'],
-  ingiltere: ['GB'],
-  irak: ['IQ'],
-  iran: ['IR'],
-  irlanda: ['IE'],
-  ispanya: ['ES'],
-  italya: ['IT'],
-  karadag: ['ME'],
-  kazakistan: ['KZ'],
-  kirgizistan: ['KG'],
-  kosova: ['XK'],
-  kuzeymakedonya: ['MK'],
-  makedonya: ['MK'],
-  libya: ['LY'],
-  macaristan: ['HU'],
-  misir: ['EG'],
-  moldova: ['MD'],
-  ozbekistan: ['UZ'],
-  romanya: ['RO'],
-  rusya: ['RU'],
-  sirbistan: ['RS'],
-  slovenya: ['SI'],
-  suudiarabistan: ['SA'],
-  tacikistan: ['TJ'],
-  tunus: ['TN'],
-  turkmenistan: ['TM'],
-  ukrayna: ['UA'],
-  yenizelanda: ['NZ'],
-  yunanistan: ['GR'],
+  almanya: { codes: ['DE'], en: 'Germany', country: true },
+  amerika: { codes: ['US'], en: 'United States', country: true },
+  abd: { codes: ['US'], en: 'United States', country: true },
+  arnavutluk: { codes: ['AL'], en: 'Albania', country: true },
+  azerbaycan: { codes: ['AZ'], en: 'Azerbaijan', country: true },
+  bae: { codes: ['AE'], en: 'United Arab Emirates', country: true },
+  birlesikarapemirlikleri: { codes: ['AE'], en: 'United Arab Emirates', country: true },
+  bosnahersek: { codes: ['BA'], en: 'Bosnia and Herzegovina', country: true },
+  bosna: { codes: ['BA'], en: 'Bosnia', country: true },
+  bulgaristan: { codes: ['BG'], en: 'Bulgaria', country: true },
+  cezayir: { codes: ['DZ'], en: 'Algeria', country: true },
+  ermenistan: { codes: ['AM'], en: 'Armenia', country: true },
+  fas: { codes: ['MA'], en: 'Morocco', country: true },
+  fransa: { codes: ['FR'], en: 'France', country: true },
+  guneyafrika: { codes: ['ZA'], en: 'South Africa', country: true },
+  gurcistan: { codes: ['GE'], en: 'Georgia', country: true },
+  hirvatistan: { codes: ['HR'], en: 'Croatia', country: true },
+  hollanda: { codes: ['NL'], en: 'Netherlands', country: true },
+  ingiltere: { codes: ['GB'], en: 'England', country: true },
+  irak: { codes: ['IQ'], en: 'Iraq', country: true },
+  iran: { codes: ['IR'], en: 'Iran', country: true },
+  irlanda: { codes: ['IE'], en: 'Ireland', country: true },
+  ispanya: { codes: ['ES'], en: 'Spain', country: true },
+  italya: { codes: ['IT'], en: 'Italy', country: true },
+  karadag: { codes: ['ME'], en: 'Montenegro', country: true },
+  kazakistan: { codes: ['KZ'], en: 'Kazakhstan', country: true },
+  kirgizistan: { codes: ['KG'], en: 'Kyrgyzstan', country: true },
+  kosova: { codes: ['XK'], en: 'Kosovo', country: true },
+  kuzeymakedonya: { codes: ['MK'], en: 'North Macedonia', country: true },
+  makedonya: { codes: ['MK'], en: 'North Macedonia', country: true },
+  libya: { codes: ['LY'], en: 'Libya', country: true },
+  macaristan: { codes: ['HU'], en: 'Hungary', country: true },
+  misir: { codes: ['EG'], en: 'Egypt', country: true },
+  moldova: { codes: ['MD'], en: 'Moldova', country: true },
+  ozbekistan: { codes: ['UZ'], en: 'Uzbekistan', country: true },
+  romanya: { codes: ['RO'], en: 'Romania', country: true },
+  rusya: { codes: ['RU'], en: 'Russia', country: true },
+  sirbistan: { codes: ['RS'], en: 'Serbia', country: true },
+  slovenya: { codes: ['SI'], en: 'Slovenia', country: true },
+  suudiarabistan: { codes: ['SA'], en: 'Saudi Arabia', country: true },
+  tacikistan: { codes: ['TJ'], en: 'Tajikistan', country: true },
+  tunus: { codes: ['TN'], en: 'Tunisia', country: true },
+  turkmenistan: { codes: ['TM'], en: 'Turkmenistan', country: true },
+  ukrayna: { codes: ['UA'], en: 'Ukraine', country: true },
+  yenizelanda: { codes: ['NZ'], en: 'New Zealand', country: true },
+  yunanistan: { codes: ['GR'], en: 'Greece', country: true },
   // Bölgeler
-  balkanlar: ['RS', 'BA', 'MK', 'ME'],
-  turkicumhuriyetler: ['KZ', 'UZ', 'KG', 'TM', 'AZ'],
+  balkanlar: { codes: ['RS', 'BA', 'MK', 'ME'], en: 'Balkans' },
+  turkicumhuriyetler: { codes: ['KZ', 'UZ', 'KG', 'TM', 'AZ'], en: 'Turkic Republics' },
   // Diller (ülkesi ayrıca yazılmışsa bayrak tekrarlanmaz)
-  almanca: ['DE'],
-  arnavutca: ['AL'],
-  bulgarca: ['BG'],
-  fransizca: ['FR'],
-  ingilizce: ['GB'],
-  ispanyolca: ['ES'],
-  macarca: ['HU'],
-  rus: ['RU'],
-  rusca: ['RU'],
+  almanca: { codes: ['DE'], en: 'German', language: 'de' },
+  arnavutca: { codes: ['AL'], en: 'Albanian', language: 'sq' },
+  bulgarca: { codes: ['BG'], en: 'Bulgarian', language: 'bg' },
+  fransizca: { codes: ['FR'], en: 'French', language: 'fr' },
+  ingilizce: { codes: ['GB'], en: 'English', language: 'en' },
+  ispanyolca: { codes: ['ES'], en: 'Spanish', language: 'es' },
+  macarca: { codes: ['HU'], en: 'Hungarian', language: 'hu' },
+  rus: { codes: ['RU'], en: 'Russian', language: 'ru' },
+  rusca: { codes: ['RU'], en: 'Russian', language: 'ru' },
+  arapca: { codes: ['SA'], en: 'Arabic', language: 'ar' },
 };
 
 /** "Güney Afrika" -> "guneyafrika" */
@@ -91,7 +103,33 @@ export type LabelFlag = { code: string; Flag: FlagComponent };
 
 /** Etiketin bayrakları; tanınmıyorsa boş dizi. */
 export const flagsForLabel = (label: string): LabelFlag[] =>
-  (LABEL_CODES[normalize(label)] || []).map((code) => ({ code, Flag: FLAGS[code] }));
+  (LABELS[normalize(label)]?.codes || []).map((code) => ({ code, Flag: FLAGS[code] }));
+
+const capitalize = (text: string, lang: string) =>
+  text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
+
+/**
+ * Panelde Türkçe girilen etiketin sayfa dilindeki karşılığı ("İngiltere" -> "England").
+ * Türkçede ve tanınmayan etiketlerde girilen metin aynen döner; İngilizce dışındaki
+ * dillerde bölge adları için İngilizce karşılık kullanılır.
+ */
+export const translateLabel = (label: string, lang: string): string => {
+  const info = LABELS[normalize(label)];
+  if (!info || lang === 'tr') return label;
+  if (lang === 'en') return info.en;
+  try {
+    if (info.country) {
+      return new Intl.DisplayNames([lang], { type: 'region' }).of(info.codes[0]) || info.en;
+    }
+    if (info.language) {
+      const name = new Intl.DisplayNames([lang], { type: 'language' }).of(info.language);
+      return name ? capitalize(name, lang) : info.en;
+    }
+  } catch {
+    /* Intl.DisplayNames yoksa İngilizce karşılık */
+  }
+  return info.en;
+};
 
 /** Bayrağın erişilebilir adı için ülke adı, sayfa dilinde ("Kazakistan", "Kazakhstan"…). */
 export const countryName = (code: string, lang: string): string => {
