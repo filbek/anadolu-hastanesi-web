@@ -170,6 +170,9 @@ const roleSectionMeta: Record<string, { label: string; title: string; highlight:
   },
 };
 
+// "Grup Yönetimi" sekmesi şimdilik pasif. Yeniden açmak için true yapın.
+const GROUP_TAB_ENABLED = false;
+
 const ManagementPage = () => {
   const { t } = useTranslation();
   const [members, setMembers] = useState<MemberWithDoctor[]>([]);
@@ -242,7 +245,7 @@ const ManagementPage = () => {
   const tabs = useMemo(() => {
     const list: { key: string; label: string; shortLabel: string }[] = [];
 
-    if (members.some(m => hospitalKey(m.hospital_id) === GROUP_KEY)) {
+    if (GROUP_TAB_ENABLED && members.some(m => hospitalKey(m.hospital_id) === GROUP_KEY)) {
       list.push({
         key: GROUP_KEY,
         label: t('management.groupManagement', 'Grup Yönetimi'),
@@ -333,7 +336,11 @@ const ManagementPage = () => {
   ];
   const adminMembers = flatMembers.filter(m => adminRoles.includes(m.role));
 
-  const activeOrgChartUrl = activeTab ? orgCharts[activeTab] || null : null;
+  // Grup sekmesi pasifken "Grup Geneli" şeması kaybolmasın: kendi şeması
+  // olmayan hastane sekmelerinde grup şeması gösterilir.
+  const activeOrgChartUrl = activeTab
+    ? orgCharts[activeTab] || (!GROUP_TAB_ENABLED ? orgCharts[GROUP_KEY] : null) || null
+    : null;
 
   const hasMedical = chiefPhysicians.length > 0 || assistantChiefs.length > 0;
   const hasAdmin = adminMembers.length > 0;
