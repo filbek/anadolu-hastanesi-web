@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaSave, FaArrowLeft, FaImage, FaUserMd, FaSearch, FaTimes } from 'react-icons/fa';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { uploadImageToBucket } from '../../utils/imageUpload';
 import type { ManagementTeamMember, Doctor, Hospital } from '../../lib/supabase';
 import { useHospitalScope } from '../../hooks/useHospitalScope';
 
@@ -206,21 +207,8 @@ const ManagementTeamForm = ({ member, onSave, onCancel }: ManagementTeamFormProp
 
     setUploadingImage(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
-      const filePath = `management-team/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('doctor-images')
-        .upload(filePath, file);
-
-      if (uploadError) {
-        alert('Resim yüklenirken hata oluştu: ' + uploadError.message);
-        return;
-      }
-
-      const { data } = supabase.storage.from('doctor-images').getPublicUrl(filePath);
-      setFormData(prev => ({ ...prev, image: data.publicUrl }));
+      const publicUrl = await uploadImageToBucket('doctor-images', 'management-team', file);
+      setFormData(prev => ({ ...prev, image: publicUrl }));
     } catch (error: any) {
       alert('Resim yüklenirken hata oluştu: ' + error?.message);
     } finally {

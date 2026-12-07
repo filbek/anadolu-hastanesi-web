@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaSave, FaEye, FaEyeSlash, FaImage, FaCalendarAlt, FaTimes, FaChevronLeft, FaChevronRight, FaImages, FaFilePdf } from 'react-icons/fa';
 import { supabase } from '../../lib/supabase';
+import { uploadImageToBucket } from '../../utils/imageUpload';
 import type { Hospital } from '../../lib/supabase';
 import { useHospitalScope } from '../../hooks/useHospitalScope';
 
@@ -89,16 +90,7 @@ const AdminSocialResponsibility = () => {
   const hospitalName = (id?: number | string | null) =>
     hospitals.find((h) => String(h.id) === String(id))?.name || '';
 
-  const uploadImage = async (file: File) => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random().toString(36).slice(2)}-${Date.now()}.${fileExt}`;
-    const filePath = `csr-images/${fileName}`;
-    const { error: uploadError } = await supabase.storage
-      .from('article-images')
-      .upload(filePath, file);
-    if (uploadError) throw uploadError;
-    return supabase.storage.from('article-images').getPublicUrl(filePath).data.publicUrl;
-  };
+  const uploadImage = (file: File) => uploadImageToBucket('article-images', 'csr-images', file);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

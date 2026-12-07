@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaSave, FaArrowLeft, FaImage, FaGraduationCap, FaStar, FaFileMedical, FaFilePdf, FaTrash, FaExternalLinkAlt } from 'react-icons/fa';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { uploadImageToBucket } from '../../utils/imageUpload';
 import { useHospitalScope } from '../../hooks/useHospitalScope';
 
 interface Doctor {
@@ -88,18 +89,8 @@ const DoctorForm = ({ doctor, departments: propDepartments = [], hospitals: prop
     if (!file) return;
     setUploadingImage(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random().toString(36).slice(2)}-${Date.now()}.${fileExt}`;
-      const filePath = `doctor-images/${fileName}`;
-      const { error: uploadError } = await supabase.storage
-        .from('doctor-images')
-        .upload(filePath, file);
-      if (uploadError) {
-        alert('Resim yüklenirken hata oluştu: ' + uploadError.message);
-        return;
-      }
-      const { data } = supabase.storage.from('doctor-images').getPublicUrl(filePath);
-      setFormData((prev) => ({ ...prev, image_url: data.publicUrl }));
+      const publicUrl = await uploadImageToBucket('doctor-images', 'doctor-images', file);
+      setFormData((prev) => ({ ...prev, image_url: publicUrl }));
     } catch (error: any) {
       alert('Resim yüklenirken hata oluştu: ' + (error?.message || ''));
     } finally {

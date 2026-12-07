@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaSave, FaArrowLeft, FaImage, FaTag, FaCloudUploadAlt, FaTimes } from 'react-icons/fa';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { uploadImageToBucket } from '../../utils/imageUpload';
 import type { HealthArticle, Department, Doctor } from '../../lib/supabase';
 
 interface ArticleFormProps {
@@ -148,21 +149,8 @@ const ArticleForm = ({ article, onSave, onCancel }: ArticleFormProps = {}) => {
 
     setUploadingImage(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
-      const filePath = `article-images/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('doctor-images')
-        .upload(filePath, file);
-
-      if (uploadError) {
-        alert('Resim yüklenirken hata oluştu: ' + uploadError.message);
-        return;
-      }
-
-      const { data } = supabase.storage.from('doctor-images').getPublicUrl(filePath);
-      setFormData(prev => ({ ...prev, image: data.publicUrl }));
+      const publicUrl = await uploadImageToBucket('doctor-images', 'article-images', file);
+      setFormData(prev => ({ ...prev, image: publicUrl }));
     } catch (error: any) {
       alert('Resim yüklenirken hata oluştu: ' + error?.message);
     } finally {
