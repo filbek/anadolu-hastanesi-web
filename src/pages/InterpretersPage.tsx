@@ -5,7 +5,7 @@ import { FaPhoneAlt, FaWhatsapp, FaLanguage, FaSpinner } from 'react-icons/fa';
 import { supabase } from '../lib/supabase';
 import type { Interpreter } from '../lib/interpreters';
 import { splitLanguages, formatPhone, telHref, whatsappHref } from '../lib/interpreters';
-import { flagsForLabel, countryName, translateLabel } from '../lib/interpreterFlags';
+import { flagsForLabel, countryName, translateLabel, isLanguageLabel } from '../lib/interpreterFlags';
 
 /**
  * Tercüman / danışman listesi — hastane bankolarındaki görseldeki QR kod bu
@@ -18,6 +18,7 @@ type Copy = {
   subtitle: string;
   call: string;
   whatsapp: string;
+  languages: string;
   empty: string;
   error: string;
   retry: string;
@@ -29,6 +30,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Dilinizi konuşan danışmanımıza telefon veya WhatsApp ile hemen ulaşabilirsiniz.',
     call: 'Ara',
     whatsapp: 'WhatsApp',
+    languages: 'Konuşulan diller',
     empty: 'Şu anda listelenecek danışman bulunmuyor. Lütfen bankodaki personelimize başvurun.',
     error: 'Liste yüklenemedi.',
     retry: 'Tekrar dene',
@@ -38,6 +40,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Reach an advisor who speaks your language instantly by phone or WhatsApp.',
     call: 'Call',
     whatsapp: 'WhatsApp',
+    languages: 'Languages spoken',
     empty: 'No advisors are listed at the moment. Please ask our staff at the desk.',
     error: 'The list could not be loaded.',
     retry: 'Try again',
@@ -47,6 +50,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Свяжитесь с консультантом, говорящим на вашем языке, по телефону или WhatsApp.',
     call: 'Позвонить',
     whatsapp: 'WhatsApp',
+    languages: 'Языки',
     empty: 'Сейчас в списке нет консультантов. Пожалуйста, обратитесь к сотрудникам на стойке.',
     error: 'Не удалось загрузить список.',
     retry: 'Повторить',
@@ -56,6 +60,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'تواصل فوراً مع مستشار يتحدث لغتك عبر الهاتف أو واتساب.',
     call: 'اتصال',
     whatsapp: 'واتساب',
+    languages: 'اللغات',
     empty: 'لا يوجد مستشارون في القائمة حالياً. يرجى مراجعة موظفينا في المكتب.',
     error: 'تعذر تحميل القائمة.',
     retry: 'إعادة المحاولة',
@@ -65,6 +70,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Erreichen Sie sofort einen Berater, der Ihre Sprache spricht – per Telefon oder WhatsApp.',
     call: 'Anrufen',
     whatsapp: 'WhatsApp',
+    languages: 'Sprachen',
     empty: 'Derzeit sind keine Berater aufgeführt. Bitte wenden Sie sich an unser Personal am Schalter.',
     error: 'Die Liste konnte nicht geladen werden.',
     retry: 'Erneut versuchen',
@@ -74,6 +80,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Contactez immédiatement un conseiller qui parle votre langue, par téléphone ou WhatsApp.',
     call: 'Appeler',
     whatsapp: 'WhatsApp',
+    languages: 'Langues parlées',
     empty: 'Aucun conseiller n’est disponible pour le moment. Veuillez vous adresser au personnel de l’accueil.',
     error: 'Impossible de charger la liste.',
     retry: 'Réessayer',
@@ -83,6 +90,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Contacte de inmediato con un asesor que habla su idioma por teléfono o WhatsApp.',
     call: 'Llamar',
     whatsapp: 'WhatsApp',
+    languages: 'Idiomas',
     empty: 'No hay asesores en la lista en este momento. Consulte con nuestro personal en el mostrador.',
     error: 'No se pudo cargar la lista.',
     retry: 'Reintentar',
@@ -92,6 +100,7 @@ const COPY: Record<string, Copy> = {
     subtitle: 'Свържете се веднага с консултант, който говори вашия език, по телефон или WhatsApp.',
     call: 'Обаждане',
     whatsapp: 'WhatsApp',
+    languages: 'Езици',
     empty: 'В момента няма консултанти в списъка. Моля, обърнете се към служителите на гишето.',
     error: 'Списъкът не можа да бъде зареден.',
     retry: 'Опитай отново',
@@ -178,7 +187,10 @@ const InterpretersPage = () => {
           ) : (
             <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {items.map((item) => {
-                const langs = splitLanguages(item.languages);
+                const labels = splitLanguages(item.languages);
+                // Ülke / bölge etiketleri bayraklı gösterilir; dil adları altta ayrı satırda.
+                const langs = labels.filter((l) => !isLanguageLabel(l));
+                const spoken = labels.filter(isLanguageLabel);
                 const shown = new Set<string>();
                 return (
                   <li
@@ -212,6 +224,17 @@ const InterpretersPage = () => {
                           );
                         })}
                       </ul>
+                    )}
+                    {spoken.length > 0 && (
+                      <p className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+                        <FaLanguage aria-hidden="true" className="mt-0.5 flex-shrink-0 text-lg text-primary" />
+                        <span>
+                          <span className="sr-only">{c.languages}: </span>
+                          <span className="font-semibold">
+                            {spoken.map((l) => translateLabel(l, lang)).join(', ')}
+                          </span>
+                        </span>
+                      </p>
                     )}
                     {item.phone && (
                       <>

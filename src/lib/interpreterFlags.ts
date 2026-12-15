@@ -88,6 +88,28 @@ const LABELS: Record<string, LabelInfo> = {
   rus: { codes: ['RU'], en: 'Russian', language: 'ru' },
   rusca: { codes: ['RU'], en: 'Russian', language: 'ru' },
   arapca: { codes: ['SA'], en: 'Arabic', language: 'ar' },
+  azerice: { codes: ['AZ'], en: 'Azerbaijani', language: 'az' },
+  bosnakca: { codes: ['BA'], en: 'Bosnian', language: 'bs' },
+  ermenice: { codes: ['AM'], en: 'Armenian', language: 'hy' },
+  farsca: { codes: ['IR'], en: 'Persian', language: 'fa' },
+  felemenkce: { codes: ['NL'], en: 'Dutch', language: 'nl' },
+  hollandaca: { codes: ['NL'], en: 'Dutch', language: 'nl' },
+  gurcuce: { codes: ['GE'], en: 'Georgian', language: 'ka' },
+  hirvatca: { codes: ['HR'], en: 'Croatian', language: 'hr' },
+  italyanca: { codes: ['IT'], en: 'Italian', language: 'it' },
+  kazakca: { codes: ['KZ'], en: 'Kazakh', language: 'kk' },
+  kirgizca: { codes: ['KG'], en: 'Kyrgyz', language: 'ky' },
+  makedonca: { codes: ['MK'], en: 'Macedonian', language: 'mk' },
+  ozbekce: { codes: ['UZ'], en: 'Uzbek', language: 'uz' },
+  romence: { codes: ['RO'], en: 'Romanian', language: 'ro' },
+  rumence: { codes: ['RO'], en: 'Romanian', language: 'ro' },
+  sirpca: { codes: ['RS'], en: 'Serbian', language: 'sr' },
+  slovence: { codes: ['SI'], en: 'Slovenian', language: 'sl' },
+  tacikce: { codes: ['TJ'], en: 'Tajik', language: 'tg' },
+  turkce: { codes: [], en: 'Turkish', language: 'tr' },
+  turkmence: { codes: ['TM'], en: 'Turkmen', language: 'tk' },
+  ukraynaca: { codes: ['UA'], en: 'Ukrainian', language: 'uk' },
+  yunanca: { codes: ['GR'], en: 'Greek', language: 'el' },
 };
 
 /** "Güney Afrika" -> "guneyafrika" */
@@ -107,6 +129,9 @@ export const flagsForLabel = (label: string): LabelFlag[] =>
 
 const capitalize = (text: string, lang: string) =>
   text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
+
+/** Etiket bir dil adıysa ("Fransızca") true; ülke / bölge etiketlerinde false. */
+export const isLanguageLabel = (label: string): boolean => !!LABELS[normalize(label)]?.language;
 
 /**
  * Panelde Türkçe girilen etiketin sayfa dilindeki karşılığı ("İngiltere" -> "England").

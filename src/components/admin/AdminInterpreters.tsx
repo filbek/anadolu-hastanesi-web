@@ -174,7 +174,7 @@ const AdminInterpreters = () => {
           <input id="int-langs" className={inputClass} value={form.languages}
             placeholder="Örn: İngilizce, Rusça, Gürcistan"
             onChange={(e) => setForm({ ...form, languages: e.target.value })} />
-          <p className="mt-1 text-xs text-gray-400">Virgülle ayırın; her biri sayfada ayrı etiket olarak görünür.</p>
+          <p className="mt-1 text-xs text-gray-400">Virgülle ayırın; her biri sayfada ayrı etiket olarak görünür. Ülke ve bölgeler bayraklı etiket olur; dil adları (İngilizce, Rusça…) kartta "konuşulan diller" satırında gösterilir.</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="int-order">Sıra</label>

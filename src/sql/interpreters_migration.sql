@@ -42,15 +42,15 @@ GRANT USAGE, SELECT ON SEQUENCE public.interpreters_id_seq TO authenticated;
 INSERT INTO public.interpreters (name, languages, phone, display_order)
 SELECT v.name, v.languages, v.phone, v.display_order
 FROM (VALUES
-  ('Jennifer', 'Yeni Zelanda, Güney Afrika, İrlanda', '0537 303 69 19', 1),
-  ('Bagül',    'Ermenistan, Tacikistan, Gürcistan',   '0531 685 65 21', 2),
-  ('Adviye',   'Balkanlar',                           '0538 233 18 10', 3),
-  ('Nour',     'Fransa, Fransızca',                   '0537 303 69 23', 4),
-  ('Meral',    'Kosova, Arnavutluk',                  '0530 174 27 21', 5),
-  ('Cengiz',   'Bulgaristan',                         '0537 303 69 26', 6),
-  ('Nadya',    'Rusça, Türki Cumhuriyetler',          '0530 222 13 50', 7),
-  ('Dilara',   'Macaristan',                          '0531 683 27 15', 8),
-  ('Enedelya', 'İspanya',                             '0531 685 65 90', 9)
+  ('Jennifer', 'Yeni Zelanda, Güney Afrika, İrlanda, İngilizce',    '0537 303 69 19', 1),
+  ('Bagül',    'Ermenistan, Tacikistan, Gürcistan, Rusça, Almanca', '0531 685 65 21', 2),
+  ('Adviye',   'Balkanlar, Makedonca, Sırpça, Arnavutça',           '0538 233 18 10', 3),
+  ('Nour',     'Fransa, Fransızca',                                 '0537 303 69 23', 4),
+  ('Meral',    'Kosova, Arnavutluk, Arnavutça',                     '0530 174 27 21', 5),
+  ('Cengiz',   'Bulgaristan, Bulgarca',                             '0537 303 69 26', 6),
+  ('Nadya',    'Rusça, Türki Cumhuriyetler',                        '0530 222 13 50', 7),
+  ('Dilara',   'Macaristan, Macarca',                               '0531 683 27 15', 8),
+  ('Enedelya', 'İspanya, İspanyolca',                               '0531 685 65 90', 9)
 ) AS v(name, languages, phone, display_order)
 WHERE NOT EXISTS (SELECT 1 FROM public.interpreters);
 
