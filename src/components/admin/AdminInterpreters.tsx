@@ -166,7 +166,7 @@ const AdminInterpreters = () => {
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="int-phone">Telefon</label>
-          <input id="int-phone" className={inputClass} value={form.phone} placeholder="0537 303 69 19"
+          <input id="int-phone" className={inputClass} value={form.phone} placeholder="+90 537 303 69 19"
             onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" />
         </div>
         <div className="md:col-span-2">
@@ -174,7 +174,7 @@ const AdminInterpreters = () => {
           <input id="int-langs" className={inputClass} value={form.languages}
             placeholder="Örn: İngilizce, Rusça, Gürcistan"
             onChange={(e) => setForm({ ...form, languages: e.target.value })} />
-          <p className="mt-1 text-xs text-gray-400">Virgülle ayırın; her biri sayfada ayrı etiket olarak görünür. Ülke ve bölgeler bayraklı etiket olur; dil adları (İngilizce, Rusça…) kartta "konuşulan diller" satırında gösterilir.</p>
+          <p className="mt-1 text-xs text-gray-400">Virgülle ayırın; her biri sayfada ayrı etiket olarak görünür. Ülke ve bölgeler bayraklı etiket olur; dil adları (İngilizce, Rusça…) kartta "konuşulan diller" satırında, ülkesi ayrıca yazılmamışsa bayrağıyla gösterilir.</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="int-order">Sıra</label>
@@ -286,7 +286,7 @@ const AdminInterpreters = () => {
                       ))}
                     </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">{item.phone}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{item.phone ? formatPhone(item.phone) : ""}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-3 text-base">
                       <button type="button" onClick={() => toggleActive(item)}

@@ -26,12 +26,12 @@ export const toInternational = (phone: string): string => {
   return d;
 };
 
-/** Ekranda gösterim: 0537 303 69 19 */
+/** Ekranda gösterim, ülke koduyla: +90 537 303 69 19 */
 export const formatPhone = (phone: string): string => {
   const d = toInternational(phone);
   if (d.length === 12 && d.startsWith('90')) {
     const n = d.slice(2);
-    return `0${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
+    return `+90 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6, 8)} ${n.slice(8, 10)}`;
   }
   return phone.trim();
 };

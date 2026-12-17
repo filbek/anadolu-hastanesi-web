@@ -228,11 +228,26 @@ const InterpretersPage = () => {
                     {spoken.length > 0 && (
                       <p className="mt-3 flex items-start gap-2 text-sm text-gray-700">
                         <FaLanguage aria-hidden="true" className="mt-0.5 flex-shrink-0 text-lg text-primary" />
-                        <span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="sr-only">{c.languages}: </span>
-                          <span className="font-semibold">
-                            {spoken.map((l) => translateLabel(l, lang)).join(', ')}
-                          </span>
+                          {spoken.map((l, i) => {
+                            // Ülkesi yukarıda yazılmamış dillerin bayrağı burada gösterilir.
+                            const flags = flagsForLabel(l).filter((f) => !shown.has(f.code));
+                            flags.forEach((f) => shown.add(f.code));
+                            return (
+                              <span key={l} className="inline-flex items-center gap-1.5 font-semibold">
+                                {flags.map(({ code, Flag }) => (
+                                  <Flag
+                                    key={code}
+                                    aria-hidden
+                                    className="h-3.5 w-[21px] flex-shrink-0 rounded-[2px] ring-1 ring-black/10"
+                                  />
+                                ))}
+                                {translateLabel(l, lang)}
+                                {i < spoken.length - 1 && <span className="sr-only">, </span>}
+                              </span>
+                            );
+                          })}
                         </span>
                       </p>
                     )}
