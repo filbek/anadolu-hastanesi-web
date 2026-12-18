@@ -36,13 +36,15 @@ interface TurnstileWidgetProps {
   /** Doğrulama tamamlanınca token, süresi dolunca/başarısızlıkta null döner */
   onVerify: (token: string | null) => void
   className?: string
+  /** Değeri değişince widget sıfırlanır ve yeni token üretilir (token tek kullanımlıktır) */
+  resetKey?: number
 }
 
 /**
  * Cloudflare Turnstile widget'ı. VITE_TURNSTILE_SITE_KEY tanımlı değilse
  * hiçbir şey render etmez (koruma devre dışı — form akışı bozulmaz).
  */
-const TurnstileWidget = ({ onVerify, className }: TurnstileWidgetProps) => {
+const TurnstileWidget = ({ onVerify, className, resetKey = 0 }: TurnstileWidgetProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const onVerifyRef = useRef(onVerify)
@@ -71,6 +73,11 @@ const TurnstileWidget = ({ onVerify, className }: TurnstileWidgetProps) => {
       }
     }
   }, [])
+
+  useEffect(() => {
+    if (!resetKey || !widgetIdRef.current || !window.turnstile) return
+    try { window.turnstile.reset(widgetIdRef.current) } catch { /* yoksay */ }
+  }, [resetKey])
 
   if (!TURNSTILE_SITE_KEY) return null
   return <div ref={containerRef} className={className} />

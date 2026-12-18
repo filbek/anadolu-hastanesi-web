@@ -330,6 +330,11 @@ const JobApplicationPage = () => {
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  // Token tek kullanımlıktır: doğrulama geçtikten sonra yükleme / kayıt hata verirse
+  // aynı token ikinci gönderimde reddedilir ve aday yeniden deneyemezdi. Doğrulama
+  // bir kez geçtiyse bu sayfa oturumunda tekrarlanmaz.
+  const captchaPassedRef = useRef(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
@@ -400,18 +405,35 @@ const JobApplicationPage = () => {
   const MAX_FILE_MB = 10;
 
   const handleFilePick =
-    (setFile: (v: File | null) => void, key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
+    (setFile: (v: File | null) => void, key: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const input = e.target;
+      const file = input.files?.[0];
       if (!file) return setFile(null);
       if (file.size > MAX_FILE_MB * 1024 * 1024) {
         setErrors((prev) => ({ ...prev, [key]: `Dosya boyutu ${MAX_FILE_MB}MB sınırını aşıyor.` }));
-        e.target.value = '';
+        input.value = '';
         setFile(null);
         return;
       }
-      setErrors((prev) => ({ ...prev, [key]: '' }));
-      setFile(file);
+      // Dosya 1. adımda seçilip 5. adımda yükleniyor. Mobilde (özellikle Drive /
+      // WhatsApp gibi sağlayıcılardan seçilen dosyalarda) tarayıcının dosyaya erişimi
+      // bu sürede düşebiliyor ve yükleme "Failed to fetch" ile kesiliyordu. İçerik
+      // seçim anında belleğe alınır; yükleme artık cihazdaki dosyaya bağlı değildir.
+      try {
+        const buffer = await file.arrayBuffer();
+        setErrors((prev) => ({ ...prev, [key]: '' }));
+        setFile(new File([buffer], file.name, { type: file.type, lastModified: file.lastModified }));
+      } catch (err) {
+        console.error('Dosya okunamadı:', err);
+        setErrors((prev) => ({ ...prev, [key]: 'Dosya okunamadı. Lütfen dosyayı yeniden seçin.' }));
+        input.value = '';
+        setFile(null);
+      }
     };
+
+  /** Tarayıcının ağ düzeyindeki hataları ("Failed to fetch", Safari'de "Load failed"). */
+  const isNetworkError = (err: any) =>
+    /failed to fetch|load failed|networkerror|network request failed/i.test(String(err?.message ?? err ?? ''));
 
   /**
    * Mobilde zayıf bağlantıda istek yanıtsız kalırsa buton sonsuza kadar
@@ -436,25 +458,44 @@ const JobApplicationPage = () => {
     const parts = file.name.split('.');
     const ext = parts.length > 1 ? parts.pop()!.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
     // crypto.randomUUID eski iOS Safari / Android WebView'da yok; yoksa getRandomValues'a düş
-    const uid =
+    const newUid = () =>
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const path = `${folder}/${uid}${ext ? `.${ext}` : ''}`;
-    const { error } = await withTimeout(
-      supabase.storage
-        .from('job-applications')
-        .upload(path, file, { contentType: file.type || 'application/octet-stream' }),
-      90000,
-      `${file.name} yüklenirken bağlantı zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.`,
-    );
-    if (error) {
-      console.error('Dosya yüklenemedi:', error);
-      // Sessizce null dönülürse başvuru belgesiz kaydediliyor ve aday bunu
-      // hiç öğrenmiyordu; hata gönderimi durdurur.
-      throw new Error(`${file.name} yüklenemedi. Lütfen tekrar deneyin.`);
+
+    // Ağ kesintisinde istek hata nesnesi dönmek yerine doğrudan fırlatır
+    // ("Failed to fetch"); anlık kopmalarda yükleme birkaç kez yeniden denenir.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt++) {
+      // Her denemede yeni ad: önceki deneme sunucuya ulaşmış olabilir.
+      const path = `${folder}/${newUid()}${ext ? `.${ext}` : ''}`;
+      try {
+        const { error } = await withTimeout(
+          supabase.storage
+            .from('job-applications')
+            .upload(path, file, { contentType: file.type || 'application/octet-stream' }),
+          90000,
+          `${file.name} yüklenirken bağlantı zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.`,
+        );
+        if (!error) return path;
+        if (!isNetworkError(error)) {
+          console.error('Dosya yüklenemedi:', error);
+          // Sessizce null dönülürse başvuru belgesiz kaydediliyor ve aday bunu
+          // hiç öğrenmiyordu; hata gönderimi durdurur.
+          throw new Error(`${file.name} yüklenemedi. Lütfen tekrar deneyin.`);
+        }
+        throw error;
+      } catch (err) {
+        if (!isNetworkError(err)) throw err;
+        console.error(`Dosya yüklenemedi (deneme ${attempt}/${MAX_ATTEMPTS}):`, err);
+        if (attempt >= MAX_ATTEMPTS) {
+          throw new Error(
+            `${file.name} yüklenemedi: internet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.`,
+          );
+        }
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+      }
     }
-    return path;
   };
 
   // ── Gönderim ───────────────────────────────────────────────
@@ -476,7 +517,7 @@ const JobApplicationPage = () => {
       setFormError('Devam edebilmek için KVKK aydınlatma metnini onaylamanız gerekir.');
       return;
     }
-    if (turnstileEnabled ? !captchaToken : false) {
+    if (turnstileEnabled && !captchaPassedRef.current ? !captchaToken : false) {
       setFormError('Lütfen güvenlik doğrulamasını tamamlayın.');
       return;
     }
@@ -485,7 +526,7 @@ const JobApplicationPage = () => {
     setFormError('');
 
     try {
-      if (turnstileEnabled) {
+      if (turnstileEnabled && !captchaPassedRef.current) {
         const ok = await withTimeout(
           verifyTurnstile(captchaToken),
           20000,
@@ -493,9 +534,11 @@ const JobApplicationPage = () => {
         );
         if (!ok) {
           setCaptchaToken(null);
+          setCaptchaResetKey((k) => k + 1); // kullanılmış token yerine yenisi üretilsin
           setFormError('Güvenlik doğrulaması başarısız oldu. Lütfen tekrar deneyin.');
           return;
         }
+        captchaPassedRef.current = true;
       }
 
       const photoUrl = photoFile ? await uploadFile(photoFile, 'photos') : null;
@@ -609,8 +652,15 @@ const JobApplicationPage = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
       console.error('İş başvurusu gönderilemedi:', err);
+      if (turnstileEnabled && !captchaPassedRef.current) {
+        // Doğrulama isteği yarıda kaldı; token harcanmış olabilir.
+        setCaptchaToken(null);
+        setCaptchaResetKey((k) => k + 1);
+      }
       setFormError(
-        'Başvurunuz gönderilirken bir hata oluştu. Lütfen tekrar deneyin. ' + (err?.message ?? '')
+        isNetworkError(err)
+          ? 'Başvurunuz gönderilemedi: internet bağlantısı kurulamadı. Bilgileriniz silinmedi; bağlantınızı kontrol edip yeniden "Başvuruyu Gönder"e basın.'
+          : 'Başvurunuz gönderilirken bir hata oluştu. Lütfen tekrar deneyin. ' + (err?.message ?? '')
       );
     } finally {
       setSubmitting(false);
@@ -1661,7 +1711,7 @@ const JobApplicationPage = () => {
                         </label>
 
                         {turnstileEnabled && (
-                          <TurnstileWidget onVerify={setCaptchaToken} className="mt-5" />
+                          <TurnstileWidget onVerify={setCaptchaToken} resetKey={captchaResetKey} className="mt-5" />
                         )}
                       </SectionCard>
                     </>
