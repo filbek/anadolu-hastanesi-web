@@ -85,7 +85,7 @@ const VisitingRulesPage = () => {
 
               <div className="bg-gray-50 border border-gray-100 p-4 rounded-xl">
                 <h4 className="font-bold text-gray-800 mb-1">{t('visiting.icuAdult', 'Erişkin Yoğun Bakımlar')}</h4>
-                <p className="text-sm text-gray-600">{t('visiting.icuAdultDesc', 'Haftanın hergünü 11:00  - 11:45 saatleri arası bilgilendirme sonrası kısa hasta ziyareti mevcuttur. ')}</p>
+                <p className="text-sm text-gray-600">{t('visiting.icuAdultDesc', 'Haftanın hergünü 11:00 - 12:00 saatleri arası bilgilendirme sonrası kısa hasta ziyareti mevcuttur. ')}</p>
               </div>
 
               <div className="bg-gray-50 border border-gray-100 p-4 rounded-xl">
@@ -121,7 +121,7 @@ const VisitingRulesPage = () => {
             <ul className="space-y-3 text-orange-900">
               <li className="flex items-start">
                 <span className="w-1.5 h-1.5 rounded-full bg-orange-500 mt-2 mr-2 flex-shrink-0"></span>
-                {t('visiting.whoNotVisit1', '10 yaş altı çocuklar')}
+                {t('visiting.whoNotVisit1', '12 yaş altı çocuklar')}
               </li>
               <li className="flex items-start">
                 <span className="w-1.5 h-1.5 rounded-full bg-orange-500 mt-2 mr-2 flex-shrink-0"></span>
