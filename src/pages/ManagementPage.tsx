@@ -539,27 +539,6 @@ const ManagementPage = () => {
               className={`${groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} py-16 lg:py-20`}
             >
               <div className="container-custom">
-                <motion.div {...fadeUp} className="flex items-center gap-4 mb-10">
-                  <div className="w-16 h-16 rounded-full border-4 border-white shadow-md overflow-hidden flex-shrink-0 bg-gray-100">
-                    <img
-                      src={getMemberImage(group.parent)}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-primary font-bold mb-1">
-                      {t('management.reportsLabel', 'Bağlı Yönetim Kadrosu')}
-                    </p>
-                    <h2 className="text-xl md:text-2xl font-black text-secondary">
-                      {group.parent.title}
-                      {!isOpenPosition(group.parent.name) && (
-                        <span className="text-gray-500 font-semibold"> — {group.parent.name}</span>
-                      )}
-                    </h2>
-                  </div>
-                </motion.div>
-
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 list-none p-0 m-0 border-l-4 border-primary/20 pl-4 md:pl-8">
                   {group.children.map((member, idx) => (
                     <motion.li
