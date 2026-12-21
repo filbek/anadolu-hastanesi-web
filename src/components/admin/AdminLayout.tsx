@@ -22,12 +22,28 @@ import {
   FaDatabase, FaVideo, FaAward, FaFilePdf, FaChevronRight,
   FaSlideshare, FaComments, FaChartBar, FaCertificate, FaClipboardList, FaHistory, FaUserTie,
   FaBaby, FaHandshake, FaSitemap, FaHandHoldingHeart, FaWhatsapp, FaHeadset,
-  FaBell, FaVolumeUp, FaVolumeMute, FaBriefcase, FaLanguage
+  FaBell, FaVolumeUp, FaVolumeMute, FaBriefcase, FaLanguage, FaSearch
 } from 'react-icons/fa';
 
 /** Sidebar'da rozet gösterilen menü öğesi */
 const LIVE_CHAT_PATH = '/admin/live-chat';
 const AGENT_STATUS_KEY = 'ahg_agent_status';
+
+/**
+ * Menü araması için metni sadeleştirir: küçük harf + Türkçe karakterler
+ * ASCII karşılığına. Böylece "iletisim" yazan "İletişim"i, "saglik" yazan
+ * "Sağlık"ı bulur.
+ */
+const normalizeSearch = (text: string) =>
+  text
+    .toLocaleLowerCase('tr')
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .trim();
 
 const AdminLayout = () => {
   const { user, signOut, userProfile } = useSupabase();
@@ -50,9 +66,28 @@ const AdminLayout = () => {
   const seenRef = useRef<Map<string, string> | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const [menuQuery, setMenuQuery] = useState('');
+  const menuSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setPrefs(loadNotificationPrefs());
+  }, []);
+
+  // Ctrl+K / Cmd+K: hangi sayfada olunursa olunsun menü aramasına odaklan
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSidebarOpen(true);
+        // Kapalı kenar çubuğu açılırken input henüz görünür olmayabilir
+        setTimeout(() => {
+          menuSearchRef.current?.focus();
+          menuSearchRef.current?.select();
+        }, 0);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const togglePref = useCallback(async (key: keyof NotificationPrefs) => {
@@ -260,29 +295,29 @@ ${waiting.length} görüşme yanıt bekliyor.` : ''),
     {
       label: 'SAYFA YÖNETİMİ',
       items: [
-        { path: '/admin/home-settings', icon: FaTachometerAlt, label: 'Ana Sayfa' },
-        { path: '/admin/hero-slides', icon: FaSlideshare, label: 'Hero Slider' },
-        { path: '/admin/hospitals', icon: FaHospital, label: 'Hastaneler' },
-        { path: '/admin/departments', icon: FaStethoscope, label: 'Bölümler' },
-        { path: '/admin/doctors', icon: FaUserMd, label: 'Doktorlar' },
-        { path: '/admin/articles', icon: FaNewspaper, label: 'Sağlık Rehberi' },
-        { path: '/admin/testimonials', icon: FaComments, label: 'Hasta Yorumları' },
-        { path: '/admin/news', icon: FaNewspaper, label: 'Haberler' },
-        { path: '/admin/health-tourism', icon: FaGlobe, label: 'Sağlık Turizmi' },
-        { path: '/admin/contact-info', icon: FaPhone, label: 'İletişim' },
-        { path: '/admin/management-team', icon: FaUserTie, label: 'Yönetim Ekibi' },
-        { path: '/admin/management-organization-chart', icon: FaSitemap, label: 'Yönetim Org. Şeması' },
-        { path: '/admin/gebe-okulu', icon: FaBaby, label: 'Gebe Okulu' },
-        { path: '/admin/social-responsibility', icon: FaHandHoldingHeart, label: 'Sosyal Sorumluluk' },
+        { path: '/admin/home-settings', icon: FaTachometerAlt, label: 'Ana Sayfa', keywords: 'anasayfa homepage giriş' },
+        { path: '/admin/hero-slides', icon: FaSlideshare, label: 'Hero Slider', keywords: 'banner kaydırıcı afiş görsel slayt' },
+        { path: '/admin/hospitals', icon: FaHospital, label: 'Hastaneler', keywords: 'hastane şube ulaşım adres' },
+        { path: '/admin/departments', icon: FaStethoscope, label: 'Bölümler', keywords: 'bölüm branş birim poliklinik tıbbi birimler' },
+        { path: '/admin/doctors', icon: FaUserMd, label: 'Doktorlar', keywords: 'doktor hekim özgeçmiş cv randevu' },
+        { path: '/admin/articles', icon: FaNewspaper, label: 'Sağlık Rehberi', keywords: 'makale blog yazı' },
+        { path: '/admin/testimonials', icon: FaComments, label: 'Hasta Yorumları', keywords: 'yorum görüş referans' },
+        { path: '/admin/news', icon: FaNewspaper, label: 'Haberler', keywords: 'haber duyuru etkinlik' },
+        { path: '/admin/health-tourism', icon: FaGlobe, label: 'Sağlık Turizmi', keywords: 'uluslararası hasta international' },
+        { path: '/admin/contact-info', icon: FaPhone, label: 'İletişim', keywords: 'telefon adres harita e-posta' },
+        { path: '/admin/management-team', icon: FaUserTie, label: 'Yönetim Ekibi', keywords: 'yönetici kadro yönetim kurulu' },
+        { path: '/admin/management-organization-chart', icon: FaSitemap, label: 'Yönetim Org. Şeması', keywords: 'organizasyon şeması yönetim' },
+        { path: '/admin/gebe-okulu', icon: FaBaby, label: 'Gebe Okulu', keywords: 'seminer hamile gebelik' },
+        { path: '/admin/social-responsibility', icon: FaHandHoldingHeart, label: 'Sosyal Sorumluluk', keywords: 'kurumsal sosyal proje' },
       ]
     },
     {
       label: 'İÇERİK & MEDYA',
       items: [
-        { path: '/admin/pages', icon: FaFileAlt, label: 'Tüm Sayfalar' },
-        { path: '/admin/media', icon: FaImages, label: 'Medya Galerisi' },
-        { path: '/admin/presentations', icon: FaFilePdf, label: 'Sunumlar' },
-        { path: '/admin/video-content', icon: FaVideo, label: 'Video İçerikler' },
+        { path: '/admin/pages', icon: FaFileAlt, label: 'Tüm Sayfalar', keywords: 'sayfa içerik metin kurumsal' },
+        { path: '/admin/media', icon: FaImages, label: 'Medya Galerisi', keywords: 'resim görsel fotoğraf dosya yükle' },
+        { path: '/admin/presentations', icon: FaFilePdf, label: 'Sunumlar', keywords: 'sunum pdf' },
+        { path: '/admin/video-content', icon: FaVideo, label: 'Video İçerikler', keywords: 'video youtube' },
       ]
     },
     {
@@ -290,16 +325,16 @@ ${waiting.length} görüşme yanıt bekliyor.` : ''),
       items: [
         // Canlı desteğin tüm alt bölümleri (rapor, ekip, hazır yanıtlar,
         // etiketler, ayarlar) bu sayfanın içindeki sekme çubuğunda.
-        { path: LIVE_CHAT_PATH, icon: FaHeadset, label: 'Canlı Destek' },
-        { path: '/admin/patient-info', icon: FaFilePdf, label: 'Hasta Bilgilendirme' },
-        { path: '/admin/contracted-institutions', icon: FaHandshake, label: 'Anlaşmalı Kurumlar' },
-        { path: '/admin/interpreters', icon: FaLanguage, label: 'Tercümanlar' },
-        { path: '/admin/patient-feedback', icon: FaClipboardList, label: 'Geri Bildirimler' },
-        { path: '/admin/second-opinion', icon: FaEnvelope, label: 'İkinci Görüş Başvuruları' },
-        { path: '/admin/international-requests', icon: FaGlobe, label: 'Sağlık Turizmi Talepleri' },
-        { path: '/admin/quality-certificates', icon: FaAward, label: 'Kalite Sertifikaları' },
-        { path: '/admin/quality-committees', icon: FaClipboardList, label: 'Kalite Komiteleri' },
-      { path: '/admin/organization-chart', icon: FaSitemap, label: 'Organizasyon Şeması' },
+        { path: LIVE_CHAT_PATH, icon: FaHeadset, label: 'Canlı Destek', keywords: 'chat sohbet mesaj çağrı merkezi hazır yanıtlar etiketler rapor ekip' },
+        { path: '/admin/patient-info', icon: FaFilePdf, label: 'Hasta Bilgilendirme', keywords: 'hasta rehberi broşür pdf form' },
+        { path: '/admin/contracted-institutions', icon: FaHandshake, label: 'Anlaşmalı Kurumlar', keywords: 'sigorta kurum anlaşma sgk' },
+        { path: '/admin/interpreters', icon: FaLanguage, label: 'Tercümanlar', keywords: 'tercüman çevirmen dil' },
+        { path: '/admin/patient-feedback', icon: FaClipboardList, label: 'Geri Bildirimler', keywords: 'şikayet öneri memnuniyet anket' },
+        { path: '/admin/second-opinion', icon: FaEnvelope, label: 'İkinci Görüş Başvuruları', keywords: 'ikinci görüş başvuru' },
+        { path: '/admin/international-requests', icon: FaGlobe, label: 'Sağlık Turizmi Talepleri', keywords: 'uluslararası hasta talep form' },
+        { path: '/admin/quality-certificates', icon: FaAward, label: 'Kalite Sertifikaları', keywords: 'kalite sertifika belge' },
+        { path: '/admin/quality-committees', icon: FaClipboardList, label: 'Kalite Komiteleri', keywords: 'kalite komite kurul' },
+      { path: '/admin/organization-chart', icon: FaSitemap, label: 'Organizasyon Şeması', keywords: 'organizasyon şema' },
       ]
     },
     {
@@ -307,31 +342,47 @@ ${waiting.length} görüşme yanıt bekliyor.` : ''),
       // eklenirse buraya girer.
       label: 'İNSAN KAYNAKLARI',
       items: [
-        { path: '/admin/job-applications', icon: FaBriefcase, label: 'İş Başvuruları' },
+        { path: '/admin/job-applications', icon: FaBriefcase, label: 'İş Başvuruları', keywords: 'ik kariyer iş başvuru cv' },
       ]
     },
     {
       label: 'SİSTEM',
       items: [
-        { path: '/admin/users', icon: FaUsers, label: 'Kullanıcılar' },
-        { path: '/admin/site-stats', icon: FaChartBar, label: 'İstatistikler' },
-        { path: '/admin/accreditations', icon: FaCertificate, label: 'Akreditasyonlar' },
-        { path: '/admin/translations', icon: FaGlobe, label: 'Otomatik Çeviri' },
-        { path: '/admin/seo', icon: FaGlobe, label: 'SEO Ayarları' },
-        { path: '/admin/settings', icon: FaCog, label: 'Site Ayarları' },
-        { path: '/admin/whatsapp-routing', icon: FaWhatsapp, label: 'WhatsApp Yönlendirme' },
-        { path: '/admin/audit-logs', icon: FaHistory, label: 'Aktivite Logları' },
-        { path: '/admin/test-connection', icon: FaDatabase, label: 'Bağlantı Testi' },
+        { path: '/admin/users', icon: FaUsers, label: 'Kullanıcılar', keywords: 'kullanıcı yetki rol hesap şifre' },
+        { path: '/admin/site-stats', icon: FaChartBar, label: 'İstatistikler', keywords: 'istatistik sayı rakam' },
+        { path: '/admin/accreditations', icon: FaCertificate, label: 'Akreditasyonlar', keywords: 'akreditasyon jci belge' },
+        { path: '/admin/translations', icon: FaGlobe, label: 'Otomatik Çeviri', keywords: 'çeviri dil tercüme' },
+        { path: '/admin/seo', icon: FaGlobe, label: 'SEO Ayarları', keywords: 'meta başlık açıklama google' },
+        { path: '/admin/settings', icon: FaCog, label: 'Site Ayarları', keywords: 'ayar e-posta bildirim çağrı merkezi popup genel' },
+        { path: '/admin/whatsapp-routing', icon: FaWhatsapp, label: 'WhatsApp Yönlendirme', keywords: 'whatsapp numara yönlendirme' },
+        { path: '/admin/audit-logs', icon: FaHistory, label: 'Aktivite Logları', keywords: 'log kayıt geçmiş işlem' },
+        { path: '/admin/test-connection', icon: FaDatabase, label: 'Bağlantı Testi', keywords: 'supabase veritabanı bağlantı test' },
       ]
     }
   ];
 
   // Kısıtlı rollere yalnızca izinli rotalar gösterilir; boş kalan grup başlığı düşer
-  const visibleGroups = allowedPaths
+  const permittedGroups = allowedPaths
     ? navGroups
         .map((g) => ({ ...g, items: g.items.filter((i) => allowedPaths.includes(i.path)) }))
         .filter((g) => g.items.length > 0)
     : navGroups;
+
+  // Menü araması: yazılan her kelime öğenin adında, anahtar kelimelerinde
+  // ya da grup başlığında geçmeli ("saglik talep" -> Sağlık Turizmi Talepleri)
+  const queryTokens = normalizeSearch(menuQuery).split(/\s+/).filter(Boolean);
+  const visibleGroups = queryTokens.length
+    ? permittedGroups
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((i) => {
+            const haystack = normalizeSearch(`${i.label} ${i.keywords} ${g.label}`);
+            return queryTokens.every((tok) => haystack.includes(tok));
+          }),
+        }))
+        .filter((g) => g.items.length > 0)
+    : permittedGroups;
+  const firstMatch = queryTokens.length ? visibleGroups[0]?.items[0] : undefined;
 
   return (
     <div className="flex h-screen bg-slate-100 overflow-hidden font-sans">
@@ -357,8 +408,45 @@ ${waiting.length} görüşme yanıt bekliyor.` : ''),
             </button>
           </div>
 
+          {/* Menü araması */}
+          <div className="px-4 pb-3">
+            <div className="relative">
+              <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+              <label htmlFor="admin-menu-search" className="sr-only">Menüde ara</label>
+              <input
+                id="admin-menu-search"
+                ref={menuSearchRef}
+                type="search"
+                value={menuQuery}
+                onChange={(e) => setMenuQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && firstMatch) {
+                    navigate(firstMatch.path);
+                    setMenuQuery('');
+                  } else if (e.key === 'Escape') {
+                    setMenuQuery('');
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="Menüde ara…"
+                autoComplete="off"
+                className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-9 pr-14 text-sm text-white placeholder-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+              {!menuQuery && (
+                <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 lg:block">
+                  Ctrl K
+                </kbd>
+              )}
+            </div>
+          </div>
+
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto px-4 py-2 custom-scrollbar">
+            {queryTokens.length > 0 && visibleGroups.length === 0 && (
+              <p className="px-4 py-6 text-center text-sm text-slate-400" role="status">
+                “{menuQuery.trim()}” için menü bulunamadı.
+              </p>
+            )}
             {visibleGroups.map((group, gIdx) => (
               <div key={gIdx} className="mb-8">
                 <h3 className="px-4 text-[11px] font-bold text-slate-400 uppercase tracking-[2px] mb-3">
@@ -371,14 +459,17 @@ ${waiting.length} görüşme yanıt bekliyor.` : ''),
                     const isActive =
                       location.pathname === item.path ||
                       location.pathname.startsWith(`${item.path}/`);
+                    // Enter'a basınca açılacak ilk sonuç çerçeveyle belli olsun
+                    const isEnterTarget = !isActive && firstMatch?.path === item.path;
                     return (
                       <li key={item.path}>
                         <Link
                           to={item.path}
+                          onClick={() => setMenuQuery('')}
                           className={`flex items-center justify-between px-4 py-2.5 rounded-xl transition-all duration-200 group ${isActive
                             ? 'bg-primary text-white shadow-lg shadow-primary/20'
                             : 'hover:bg-white/5 hover:text-white'
-                            }`}
+                            } ${isEnterTarget ? 'ring-1 ring-primary/60 bg-white/5 text-white' : ''}`}
                         >
                           <div className="flex items-center">
                             <item.icon className={`mr-3.5 transition-colors ${isActive ? 'text-white' : 'group-hover:text-primary'}`} />
