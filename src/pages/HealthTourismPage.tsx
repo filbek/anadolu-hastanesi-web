@@ -33,7 +33,6 @@ const TREATMENT_OPTIONS: { key?: string; value: string }[] = [
   { value: 'Plastik ve Rekonstrüktif Cerrahi' },
   { value: 'Beyin ve Sinir Cerrahisi' },
   { value: 'Üroloji' },
-  { key: 'healthTourismPage.treatment5', value: 'Diş Tedavileri' },
   { key: 'healthTourismPage.treatment6', value: 'Saç Ekimi' },
   { key: 'healthTourismPage.treatment7', value: 'Diğer' },
 ]
