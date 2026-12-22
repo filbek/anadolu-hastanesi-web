@@ -345,7 +345,7 @@ const Header = () => {
                 </button>
               </div>
 
-              <nav className="flex-1 overflow-y-auto px-6 py-4" aria-label={t('nav.mainMenu', 'Ana menü')}>
+              <nav className="flex-1 min-h-0 overflow-y-auto px-6 py-4" aria-label={t('nav.mainMenu', 'Ana menü')}>
                 <div className="space-y-1">
                   {menuItems.map((item) => (
                     <div key={item.title} className="border-b border-neutral-50 last:border-0">
@@ -389,30 +389,34 @@ const Header = () => {
               </nav>
 
               {/* Mobile Actions */}
-              <div className="px-6 pb-8 pt-4 border-t border-neutral-100 space-y-3">
+              <div className="shrink-0 px-6 pb-6 pt-4 border-t border-neutral-100 space-y-3">
                 {/* Mobile Language Switcher */}
-                <div className="flex flex-col gap-1 mb-4">
-                  <span className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-1">{t('nav.language', 'Dil Seçimi')}</span>
-                  {SITE_LANGUAGES.map(({ code: lang, name }) => (
-                    <button
-                      key={lang}
-                      onClick={() => {
-                        setUserLanguage(lang)
-                        closeMenu()
-                      }}
-                      aria-label={name}
-                      aria-current={currentLang === lang ? 'true' : undefined}
-                      lang={lang}
-                      className={`px-4 py-2 text-sm font-medium rounded-xl text-left transition-colors flex items-center justify-between ${
-                        currentLang === lang
-                          ? 'bg-coral-50 text-coral-600'
-                          : 'text-neutral-600 hover:bg-surface hover:text-primary-600'
-                      }`}
-                    >
-                      <span>{name}</span>
-                      <span className="text-[10px] uppercase opacity-50">{lang}</span>
-                    </button>
-                  ))}
+                {/* Diller alt alta dizilince menüye yer kalmıyordu; kısa kodlarla tek blokta gösterilir */}
+                <div>
+                  <span className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">{t('nav.language', 'Dil Seçimi')}</span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {SITE_LANGUAGES.map(({ code: lang, name }) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => {
+                          setUserLanguage(lang)
+                          closeMenu()
+                        }}
+                        aria-label={name}
+                        title={name}
+                        aria-current={currentLang === lang ? 'true' : undefined}
+                        lang={lang}
+                        className={`min-h-[40px] text-sm font-semibold uppercase rounded-xl border transition-colors ${
+                          currentLang === lang
+                            ? 'bg-coral-50 border-coral-200 text-coral-600'
+                            : 'border-neutral-200 text-neutral-600 hover:bg-surface hover:text-primary-600'
+                        }`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <a
