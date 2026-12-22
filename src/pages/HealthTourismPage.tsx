@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import AutoTranslate from '../components/common/AutoTranslate'
+import { useAutoTranslation } from '../hooks/useAutoTranslation'
 import {
   FaCheck, FaGlobeAmericas, FaHotel, FaAmbulance, FaUserMd, FaMicrochip, FaUserFriends,
   FaHeartbeat, FaBone, FaEye, FaUserEdit, FaTooth, FaCut,
@@ -22,15 +23,31 @@ import { verifyTurnstile, turnstileEnabled } from '../services/turnstileService'
 
 // Formdaki tedavi seçenekleri. Değer Türkçe tutulur ki bildirim e-postası
 // ziyaretçinin dilinden bağımsız olarak ekipçe okunabilsin.
-const TREATMENT_OPTIONS: { key: string; value: string }[] = [
+// key verilmeyen seçeneklerin dil dosyasında karşılığı yoktur; otomatik çevrilir.
+const TREATMENT_OPTIONS: { key?: string; value: string }[] = [
   { key: 'healthTourismPage.treatment1', value: 'Kardiyoloji' },
   { key: 'healthTourismPage.treatment2', value: 'Ortopedi' },
   { key: 'healthTourismPage.treatment3', value: 'Göz Hastalıkları' },
-  { key: 'healthTourismPage.treatment4', value: 'Plastik Cerrahi' },
+  { value: 'Genel Cerrahi' },
+  { value: 'Kulak Burun Boğaz' },
+  { value: 'Plastik ve Rekonstrüktif Cerrahi' },
+  { value: 'Beyin ve Sinir Cerrahisi' },
+  { value: 'Üroloji' },
   { key: 'healthTourismPage.treatment5', value: 'Diş Tedavileri' },
   { key: 'healthTourismPage.treatment6', value: 'Saç Ekimi' },
   { key: 'healthTourismPage.treatment7', value: 'Diğer' },
 ]
+
+const TreatmentOption = ({ option }: { option: { key?: string; value: string } }) => {
+  const { t } = useTranslation()
+  // Boş metin verilince hook çeviri yapmaz
+  const { text } = useAutoTranslation(option.key ? '' : option.value)
+  return (
+    <option value={option.value}>
+      {option.key ? t(option.key, option.value) : text || option.value}
+    </option>
+  )
+}
 
 const HealthTourismPage = () => {
   const { t } = useTranslation()
@@ -565,7 +582,7 @@ const HealthTourismPage = () => {
                   <select id="ht-treatment" name="treatment" defaultValue="" className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-primary bg-white">
                     <option value="">{t('healthTourismPage.selectTreatment', 'Tedavi Seçiniz')}</option>
                     {TREATMENT_OPTIONS.map((o) => (
-                      <option key={o.key} value={o.value}>{t(o.key, o.value)}</option>
+                      <TreatmentOption key={o.value} option={o} />
                     ))}
                   </select>
                 </div>
