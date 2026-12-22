@@ -23,13 +23,18 @@ const resources = {
 
 type Lang = keyof typeof resources
 const SUPPORTED = Object.keys(resources) as Lang[]
-const DEFAULT_LANG: Lang = 'en' // ülkenin dili sitede yoksa
+const DEFAULT_LANG: Lang = 'en' // yurt dışı ülkenin dili sitede yoksa
+const SITE_LANG: Lang = 'tr' // sitenin ana dili: ülke tespit edilene kadar / edilemezse
 
 /* ------------------------------------------------------------------ *
  * Ülkeye göre dil seçimi
  * Öncelik: 1) kullanıcının dil menüsünden yaptığı seçim
  *          2) IP'den tespit edilen ülkenin dili (/api/geo, 7 gün cache)
- *          3) ülke bilinmiyorsa tarayıcı dili, o da desteklenmiyorsa İngilizce
+ *          3) ülke bilinmiyorsa Türkçe
+ * Site her zaman Türkçe açılır; yalnızca yurt dışından gelindiği
+ * tespit edilirse o ülkenin diline geçilir. Tarayıcı dili tek başına
+ * dili belirlemez (Türkiye'de İngilizce ayarlı telefon/bilgisayar
+ * siteyi İngilizce açıyordu, /api/geo gecikirse öyle de kalıyordu).
  * ------------------------------------------------------------------ */
 
 const USER_CHOICE_KEY = 'lang_user_choice'
@@ -76,7 +81,7 @@ const browserLangs = (): Lang[] =>
 
 function langForCountry(country: string | null): Lang {
   const candidates = country ? COUNTRY_LANGS[country] : undefined
-  if (!candidates) return country ? DEFAULT_LANG : browserLangs()[0] ?? DEFAULT_LANG
+  if (!candidates) return country ? DEFAULT_LANG : SITE_LANG
   return browserLangs().find((l) => candidates.includes(l)) ?? candidates[0]
 }
 
@@ -93,8 +98,8 @@ function readGeoCache(): Lang | null {
 
 const userChoice = toSupported(storage.get(USER_CHOICE_KEY))
 const cachedGeoLang = readGeoCache()
-// Ülke henüz bilinmiyorsa geçici tahmin: tarayıcı dili (çoğu zaman ülke diliyle aynı)
-const initialLang: Lang = userChoice ?? cachedGeoLang ?? browserLangs()[0] ?? DEFAULT_LANG
+// Ülke henüz bilinmiyorsa Türkçe aç; yurt dışı tespit edilirse aşağıda değiştirilir
+const initialLang: Lang = userChoice ?? cachedGeoLang ?? SITE_LANG
 
 i18n.use(initReactI18next).init({
   resources,
@@ -119,7 +124,7 @@ if (!userChoice && !cachedGeoLang && typeof window !== 'undefined') {
       // Bu arada kullanıcı menüden dil seçtiyse ona dokunma
       if (!storage.get(USER_CHOICE_KEY) && i18n.language !== lang) i18n.changeLanguage(lang)
     })
-    .catch(() => { /* ağ hatası: tarayıcı diliyle devam */ })
+    .catch(() => { /* ağ hatası / zaman aşımı: Türkçe devam */ })
     .finally(() => clearTimeout(timer))
 }
 
