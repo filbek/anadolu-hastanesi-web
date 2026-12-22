@@ -6,9 +6,10 @@ import AutoTranslate from '../components/common/AutoTranslate'
 import {
   FaCheck, FaGlobeAmericas, FaHotel, FaAmbulance, FaUserMd, FaMicrochip, FaUserFriends,
   FaHeartbeat, FaBone, FaEye, FaUserEdit, FaTooth, FaCut,
-  FaPhone, FaEnvelope, FaWhatsapp, FaFacebookF, FaTwitter, FaInstagram, FaYoutube, FaSearchPlus,
+  FaPhone, FaLanguage, FaChevronRight, FaFacebookF, FaTwitter, FaInstagram, FaYoutube, FaSearchPlus,
   FaCheckCircle
 } from 'react-icons/fa'
+import { Link } from 'react-router-dom'
 import {
   DEFAULT_HEALTH_TOURISM_CERTIFICATES,
   fetchHealthTourismCertificates,
@@ -483,31 +484,31 @@ const HealthTourismPage = () => {
               <div className="space-y-4 mb-8">
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
-                    <FaEnvelope />
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">{t('healthTourismPage.emailLabel', 'E-posta')}</p>
-                    <a href="mailto:international@anadoluhastaneleri.com" className="text-primary font-medium">international@anadoluhastaneleri.com</a>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
                     <FaPhone />
                   </div>
                   <div>
                     <p className="text-sm text-slate-500">{t('healthTourismPage.phoneLabel', 'Telefon')}</p>
-                    <a href="tel:+902121234567" className="text-primary font-medium">+90 212 444 50 58</a>
+                    <a href="tel:4445058" className="text-primary font-medium">+90 212 444 50 58</a>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
-                    <FaWhatsapp />
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">{t('healthTourismPage.whatsappLabel', 'WhatsApp')}</p>
-                    <a href="https://wa.me/902121234567" className="text-primary font-medium">+90 212 444 50 58</a>
-                  </div>
-                </div>
+                {/* Tercümanlar sayfası: dilini konuşan danışmana doğrudan ulaşım */}
+                <Link
+                  to="/tercumanlar"
+                  className="group flex items-center gap-4 rounded-2xl border border-primary/15 bg-primary/5 p-4 transition-all hover:border-primary/40 hover:bg-primary/10 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <span className="w-12 h-12 flex-shrink-0 rounded-full bg-primary text-white flex items-center justify-center text-xl">
+                    <FaLanguage aria-hidden="true" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-primary">
+                      <AutoTranslate text="Tercüman ve Danışman Desteği" />
+                    </span>
+                    <span className="block text-sm text-slate-500">
+                      <AutoTranslate text="Dilinizi konuşan danışmanlarımızı görün ve doğrudan ulaşın." />
+                    </span>
+                  </span>
+                  <FaChevronRight aria-hidden="true" className="flex-shrink-0 text-primary transition-transform group-hover:translate-x-1 rtl:rotate-180" />
+                </Link>
               </div>
               <div>
                 <p className="text-sm text-slate-500 mb-4">{t('footer.followUs', 'Bizi Takip Edin')}</p>
