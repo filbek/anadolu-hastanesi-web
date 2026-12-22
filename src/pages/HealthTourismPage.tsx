@@ -6,7 +6,8 @@ import AutoTranslate from '../components/common/AutoTranslate'
 import { useAutoTranslation } from '../hooks/useAutoTranslation'
 import {
   FaCheck, FaGlobeAmericas, FaHotel, FaAmbulance, FaUserMd, FaMicrochip, FaUserFriends,
-  FaHeartbeat, FaBone, FaEye, FaUserEdit, FaTooth, FaCut,
+  FaHeartbeat, FaBone, FaEye, FaUserEdit, FaCut,
+  FaStethoscope, FaHeadSideCough, FaBrain, FaNotesMedical,
   FaPhone, FaLanguage, FaChevronRight, FaFacebookF, FaTwitter, FaInstagram, FaYoutube, FaSearchPlus,
   FaCheckCircle
 } from 'react-icons/fa'
@@ -142,8 +143,11 @@ const HealthTourismPage = () => {
     { icon: <FaHeartbeat />, title: 'Kardiyoloji', items: ['Koroner Anjiografi', 'Stent Uygulaması', 'Kalp Pili Takımı', 'Kalp Kapağı Ameliyatları'] },
     { icon: <FaBone />, title: 'Ortopedi', items: ['Diz Protezi', 'Kalça Protezi', 'Omurga Cerrahisi', 'Spor Yaralanmaları'] },
     { icon: <FaEye />, title: 'Göz Hastalıkları', items: ['LASIK Ameliyatı', 'Katarakt Ameliyatı', 'Retina Tedavileri', 'Göz Kapağı Estetiği'] },
-    { icon: <FaUserEdit />, title: 'Plastik Cerrahi', items: ['Yüz Germe', 'Burun Estetiği', 'Meme Estetiği', 'Liposuction'] },
-    { icon: <FaTooth />, title: 'Diş Tedavileri', items: ['İmplant', 'Zirkonyum Kaplama', 'Gülüş Tasarımı', 'Ortodonti'] },
+    { icon: <FaStethoscope />, title: 'Genel Cerrahi', items: ['Obezite Cerrahisi (Tüp Mide)', 'Fıtık Ameliyatları', 'Safra Kesesi Ameliyatı', 'Tiroid Cerrahisi'] },
+    { icon: <FaHeadSideCough />, title: 'Kulak Burun Boğaz', items: ['Burun Eğriliği (Septum) Ameliyatı', 'Sinüzit Cerrahisi', 'Bademcik ve Geniz Eti Ameliyatı', 'Kulak Zarı Ameliyatı'] },
+    { icon: <FaUserEdit />, title: 'Plastik ve Rekonstrüktif Cerrahi', items: ['Yüz Germe', 'Burun Estetiği', 'Meme Estetiği', 'Liposuction'] },
+    { icon: <FaBrain />, title: 'Beyin ve Sinir Cerrahisi', items: ['Bel Fıtığı Cerrahisi', 'Boyun Fıtığı Cerrahisi', 'Beyin Tümörü Cerrahisi', 'Periferik Sinir Cerrahisi'] },
+    { icon: <FaNotesMedical />, title: 'Üroloji', items: ['Prostat Büyümesi Tedavisi', 'Böbrek ve İdrar Yolu Taşı Tedavisi', 'Ürolojik Kanser Cerrahisi', 'Laparoskopik Ürolojik Cerrahi'] },
     { icon: <FaCut />, title: 'Saç Ekimi', items: ['FUE Tekniği', 'DHI Tekniği', 'Sakal Ekimi', 'Kaş Ekimi'] },
   ];
 
