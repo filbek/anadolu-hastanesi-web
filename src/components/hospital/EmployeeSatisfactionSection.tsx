@@ -29,12 +29,14 @@ const EmployeeSatisfactionSection = ({ data }: Props) => {
   }, [])
 
   const fmt = useMemo(() => {
+    const p0 = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 })
     const p1 = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1 })
     const p2 = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2 })
     const num = new Intl.NumberFormat(lang)
     const period = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' })
     return {
       percent: (ratio: number) => p1.format(ratio),
+      percentRound: (ratio: number) => p0.format(ratio),
       percentExact: (ratio: number) => p2.format(ratio),
       number: (n: number) => num.format(n),
       period: period.format(new Date(data.year, data.month, 15)),
@@ -84,14 +86,43 @@ const EmployeeSatisfactionSection = ({ data }: Props) => {
     {
       label: t('hospital.employeeSatisfaction.participants', 'Katılımcı'),
       value: fmt.number(data.participants),
-      note: t('hospital.employeeSatisfaction.participantsNote', 'Ankete katılan çalışan'),
+      note: t('hospital.employeeSatisfaction.sentNote', {
+        formatted: fmt.number(data.sent),
+        defaultValue: 'Anket {{formatted}} çalışana gönderildi',
+      }),
     },
     {
-      label: t('hospital.employeeSatisfaction.questions', 'İfade'),
-      value: fmt.number(data.questions.length),
-      note: t('hospital.employeeSatisfaction.questionsNote', 'Çalışanların değerlendirdiği ifade'),
+      label: t('hospital.employeeSatisfaction.participationRate', 'Katılım oranı'),
+      value: fmt.percentRound(data.participants / data.sent),
+      note: t('hospital.employeeSatisfaction.participationNote', 'Anket gönderilen çalışanlar içinde katılanların payı'),
     },
   ]
+
+  const prev = data.previous
+  const compareRows = prev
+    ? [
+        {
+          label: t('hospital.employeeSatisfaction.participantCount', 'Anket katılım sayısı'),
+          previous: fmt.number(prev.participants),
+          current: fmt.number(data.participants),
+        },
+        {
+          label: t('hospital.employeeSatisfaction.sentCount', 'Anket gönderim sayısı'),
+          previous: fmt.number(prev.sent),
+          current: fmt.number(data.sent),
+        },
+        {
+          label: t('hospital.employeeSatisfaction.participationRate', 'Katılım oranı'),
+          previous: fmt.percentRound(prev.participants / prev.sent),
+          current: fmt.percentRound(data.participants / data.sent),
+        },
+        {
+          label: t('hospital.employeeSatisfaction.overall', 'Genel memnuniyet'),
+          previous: fmt.percentExact(prev.overallRate / 100),
+          current: fmt.percentExact(stats.overall),
+        },
+      ]
+    : []
 
   return (
     <section className="py-20 bg-neutral/30" aria-labelledby="employee-satisfaction-title">
@@ -119,6 +150,41 @@ const EmployeeSatisfactionSection = ({ data }: Props) => {
             </div>
           ))}
         </dl>
+
+        {/* Önceki anketle karşılaştırma */}
+        {compareRows.length > 0 && (
+          <div className="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-primary/5 p-6 md:p-8 mb-8">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">
+              {t('hospital.employeeSatisfaction.compareTitle', 'Önceki anketle karşılaştırma')}
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-gray-200 text-sm text-gray-600">
+                    <th scope="col" className="py-3 pr-4 font-bold">
+                      {t('hospital.employeeSatisfaction.metricCol', 'Gösterge')}
+                    </th>
+                    <th scope="col" className="py-3 px-4 font-bold text-right">
+                      {t('hospital.employeeSatisfaction.previous', 'Önceki anket')}
+                    </th>
+                    <th scope="col" className="py-3 pl-4 font-bold text-right text-primary">
+                      {fmt.period}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {compareRows.map(row => (
+                    <tr key={row.label}>
+                      <th scope="row" className="py-3 pr-4 font-normal text-gray-700">{row.label}</th>
+                      <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{row.previous}</td>
+                      <td className="py-3 pl-4 text-right font-bold text-primary tabular-nums">{row.current}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Tüm yanıtların dağılımı */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-primary/5 p-6 md:p-8">

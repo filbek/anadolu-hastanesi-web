@@ -12,6 +12,10 @@ export type EmployeeSatisfactionData = {
   /** 0 = Ocak */
   month: number
   participants: number
+  /** Anketin gönderildiği çalışan sayısı */
+  sent: number
+  /** Bir önceki anketin özet sonuçları (karşılaştırma için) */
+  previous?: { participants: number; sent: number; overallRate: number }
   questions: { text: string; counts: LikertCounts }[]
 }
 
@@ -20,6 +24,8 @@ export const employeeSatisfactionBySlug: Record<string, EmployeeSatisfactionData
     year: 2026,
     month: 5,
     participants: 281,
+    sent: 448,
+    previous: { participants: 337, sent: 516, overallRate: 78.37 },
     questions: [
       { text: 'Aldığım eğitime uygun bir bölümde çalışıyorum.', counts: [173, 56, 30, 18, 4] },
       { text: 'Çalışma ortamı ve koşulları ile ilgili yapılacak düzenlemelerde görüşüme başvurulur.', counts: [117, 88, 38, 25, 13] },
