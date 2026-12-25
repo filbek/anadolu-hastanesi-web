@@ -18,6 +18,8 @@ import SecondOpinionBanner from '../components/common/SecondOpinionBanner'
 import HospitalMap from '../components/common/HospitalMap'
 import PatientSatisfactionSection from '../components/hospital/PatientSatisfactionSection'
 import { patientSatisfactionBySlug } from '../data/patientSatisfaction'
+import EmployeeSatisfactionSection from '../components/hospital/EmployeeSatisfactionSection'
+import { employeeSatisfactionBySlug } from '../data/employeeSatisfaction'
 import { getDirectionsUrl } from '../utils/mapUtils'
 import 'swiper/css'
 
@@ -556,6 +558,10 @@ const HospitalDetailPage = () => {
 
       {patientSatisfactionBySlug[hospital.slug] && (
         <PatientSatisfactionSection data={patientSatisfactionBySlug[hospital.slug]} />
+      )}
+
+      {employeeSatisfactionBySlug[hospital.slug] && (
+        <EmployeeSatisfactionSection data={employeeSatisfactionBySlug[hospital.slug]} />
       )}
 
       <SecondOpinionBanner />
