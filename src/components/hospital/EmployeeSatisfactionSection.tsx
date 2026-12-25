@@ -155,7 +155,10 @@ const EmployeeSatisfactionSection = ({ data }: Props) => {
         {compareRows.length > 0 && (
           <div className="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-primary/5 p-6 md:p-8 mb-8">
             <h3 className="text-lg font-bold text-gray-800 mb-4">
-              {t('hospital.employeeSatisfaction.compareTitle', 'Önceki anketle karşılaştırma')}
+              {t('hospital.employeeSatisfaction.compareTitle', {
+                year: prev?.year,
+                defaultValue: '{{year}} yılı ile karşılaştırma',
+              })}
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
@@ -165,7 +168,7 @@ const EmployeeSatisfactionSection = ({ data }: Props) => {
                       {t('hospital.employeeSatisfaction.metricCol', 'Gösterge')}
                     </th>
                     <th scope="col" className="py-3 px-4 font-bold text-right">
-                      {t('hospital.employeeSatisfaction.previous', 'Önceki anket')}
+                      {t('hospital.employeeSatisfaction.previous', { year: prev?.year, defaultValue: '{{year}} yılı' })}
                     </th>
                     <th scope="col" className="py-3 pl-4 font-bold text-right text-primary">
                       {fmt.period}

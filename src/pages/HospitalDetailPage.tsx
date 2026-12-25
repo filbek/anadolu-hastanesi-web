@@ -20,6 +20,8 @@ import PatientSatisfactionSection from '../components/hospital/PatientSatisfacti
 import { patientSatisfactionBySlug } from '../data/patientSatisfaction'
 import EmployeeSatisfactionSection from '../components/hospital/EmployeeSatisfactionSection'
 import { employeeSatisfactionBySlug } from '../data/employeeSatisfaction'
+import ConsultantResponseTimeSection from '../components/hospital/ConsultantResponseTimeSection'
+import { consultantResponseTimeBySlug } from '../data/consultantResponseTime'
 import { getDirectionsUrl } from '../utils/mapUtils'
 import 'swiper/css'
 
@@ -562,6 +564,10 @@ const HospitalDetailPage = () => {
 
       {employeeSatisfactionBySlug[hospital.slug] && (
         <EmployeeSatisfactionSection data={employeeSatisfactionBySlug[hospital.slug]} />
+      )}
+
+      {consultantResponseTimeBySlug[hospital.slug] && (
+        <ConsultantResponseTimeSection data={consultantResponseTimeBySlug[hospital.slug]} />
       )}
 
       <SecondOpinionBanner />
