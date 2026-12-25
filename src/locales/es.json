@@ -1588,6 +1588,22 @@
     "jci": "Estándares de calidad internacionales",
     "modernTech": "Infraestructura tecnológica moderna",
     "service247": "Servicio ininterrumpido 24/7",
+    "satisfaction": {
+      "title": "Satisfacción de los pacientes",
+      "subtitle": "Resultados mensuales de las encuestas de experiencia del paciente de {{year}}.",
+      "latest": "Última medición",
+      "highest": "Mejor mes",
+      "onTarget": "Meses por encima del objetivo",
+      "onTargetNote": "Entre los meses medidos",
+      "target": "Objetivo de calidad",
+      "targetNote": "Tasa de satisfacción mensual",
+      "chartTitle": "Tasa mensual de satisfacción de los pacientes ({{year}})",
+      "chartAria": "Gráfico de la tasa mensual de satisfacción de los pacientes en {{year}}. Los datos figuran en la tabla siguiente.",
+      "targetLine": "Objetivo",
+      "monthCol": "Mes",
+      "rateCol": "Tasa de satisfacción",
+      "source": "Fuente: análisis de las encuestas de experiencia del paciente. Los meses cuyos resultados aún no están disponibles no se muestran."
+    },
     "facilities": {
       "parking": "Aparcamiento",
       "atm": "Cajero automático",

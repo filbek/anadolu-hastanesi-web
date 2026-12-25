@@ -1588,6 +1588,22 @@
     "jci": "Internationale Qualitätsstandards",
     "modernTech": "Moderne technologische Infrastruktur",
     "service247": "Durchgehend 24/7 für Sie da",
+    "satisfaction": {
+      "title": "Patientenzufriedenheit",
+      "subtitle": "Monatliche Ergebnisse der Patientenbefragungen {{year}}.",
+      "latest": "Letzter Wert",
+      "highest": "Bester Monat",
+      "onTarget": "Monate über dem Zielwert",
+      "onTargetNote": "Unter den erfassten Monaten",
+      "target": "Qualitätsziel",
+      "targetNote": "Monatliche Zufriedenheitsquote",
+      "chartTitle": "Monatliche Patientenzufriedenheit ({{year}})",
+      "chartAria": "Diagramm der monatlichen Patientenzufriedenheit {{year}}. Die Daten stehen in der folgenden Tabelle.",
+      "targetLine": "Ziel",
+      "monthCol": "Monat",
+      "rateCol": "Zufriedenheitsquote",
+      "source": "Quelle: Auswertung der Patientenbefragungen. Monate ohne vorliegende Ergebnisse werden nicht dargestellt."
+    },
     "facilities": {
       "parking": "Parkplatz",
       "atm": "Geldautomat",

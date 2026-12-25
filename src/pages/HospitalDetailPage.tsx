@@ -16,6 +16,8 @@ import { hospitalTransportInfo, parseTransportInfo } from '../data/hospitalTrans
 import AutoTranslate from '../components/common/AutoTranslate'
 import SecondOpinionBanner from '../components/common/SecondOpinionBanner'
 import HospitalMap from '../components/common/HospitalMap'
+import PatientSatisfactionSection from '../components/hospital/PatientSatisfactionSection'
+import { patientSatisfactionBySlug } from '../data/patientSatisfaction'
 import { getDirectionsUrl } from '../utils/mapUtils'
 import 'swiper/css'
 
@@ -551,6 +553,10 @@ const HospitalDetailPage = () => {
           </div>
         </div>
       </section>
+
+      {patientSatisfactionBySlug[hospital.slug] && (
+        <PatientSatisfactionSection data={patientSatisfactionBySlug[hospital.slug]} />
+      )}
 
       <SecondOpinionBanner />
 

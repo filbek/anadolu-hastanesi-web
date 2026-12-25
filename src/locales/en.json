@@ -1589,6 +1589,22 @@
     "jci": "International Quality Standards",
     "modernTech": "Modern Technological Infrastructure",
     "service247": "7/24 Uninterrupted Service",
+    "satisfaction": {
+      "title": "Patient Satisfaction",
+      "subtitle": "Monthly results of the {{year}} patient experience surveys.",
+      "latest": "Latest result",
+      "highest": "Highest month",
+      "onTarget": "Months above target",
+      "onTargetNote": "Among the months measured",
+      "target": "Quality target",
+      "targetNote": "Monthly satisfaction rate",
+      "chartTitle": "Monthly patient satisfaction rate ({{year}})",
+      "chartAria": "Chart of the monthly patient satisfaction rate in {{year}}. The data is in the table below.",
+      "targetLine": "Target",
+      "monthCol": "Month",
+      "rateCol": "Satisfaction rate",
+      "source": "Source: Patient Experience Survey Analysis. Months whose results are not yet available are not shown."
+    },
     "facilities": {
       "parking": "Parking",
       "atm": "ATM",

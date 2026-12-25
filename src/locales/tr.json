@@ -1589,6 +1589,22 @@
     "jci": "Uluslararası Kalite Standartları",
     "modernTech": "Modern Teknolojik Altyapı",
     "service247": "7/24 Kesintisiz Hizmet",
+    "satisfaction": {
+      "title": "Hasta Memnuniyeti",
+      "subtitle": "{{year}} yılı hasta deneyimi anketlerinin aylık sonuçları.",
+      "latest": "Son ölçüm",
+      "highest": "En yüksek ay",
+      "onTarget": "Hedefin üzerindeki ay",
+      "onTargetNote": "Ölçüm yapılan aylar içinde",
+      "target": "Kalite hedefi",
+      "targetNote": "Aylık memnuniyet oranı",
+      "chartTitle": "Aylık hasta memnuniyet oranı ({{year}})",
+      "chartAria": "{{year}} yılı aylık hasta memnuniyet oranı grafiği. Veriler aşağıdaki tabloda yer alır.",
+      "targetLine": "Hedef",
+      "monthCol": "Ay",
+      "rateCol": "Memnuniyet oranı",
+      "source": "Kaynak: Hasta Deneyimi Anketleri Analizi. Sonuçları henüz açıklanmayan aylar grafikte yer almaz."
+    },
     "facilities": {
       "parking": "Otopark",
       "atm": "ATM",
