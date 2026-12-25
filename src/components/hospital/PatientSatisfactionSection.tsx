@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
-import { FaSmile } from 'react-icons/fa'
 import type { PatientSatisfactionData } from '../../data/patientSatisfaction'
 
 type Props = {
@@ -102,8 +101,7 @@ const PatientSatisfactionSection = ({ data }: Props) => {
     <section className="py-20 bg-white" aria-labelledby="patient-satisfaction-title">
       <div className="container-custom">
         <div className="max-w-3xl mb-10">
-          <h2 id="patient-satisfaction-title" className="text-3xl font-bold text-primary mb-4 flex items-center gap-3">
-            <FaSmile className="text-accent flex-shrink-0" aria-hidden="true" />
+          <h2 id="patient-satisfaction-title" className="text-3xl font-bold text-primary mb-4">
             {t('hospital.satisfaction.title', 'Hasta Memnuniyeti')}
           </h2>
           <p className="text-lg text-slate-700 leading-relaxed">
